@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Tesla Connect for Omi</title>
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="narrow">
+<main data-uid="{{.UID}}" id="login">
+  <p class="brand">Tesla Connect for Omi</p>
+  <h1>First, check it is you</h1>
+  <p class="lead">This page can open a car, so we send a code to your Omi app before going on.</p>
+  <button class="button primary" id="send">Send me a code</button>
+  <form id="codeform" hidden>
+    <label for="code">6 digit code</label>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+    <button class="button primary">Continue</button>
+    <button class="button quiet" type="button" id="resend">Send a new code</button>
+  </form>
+  <p class="message" id="msg" role="status"></p>
+</main>
+<script src="/static/login.js"></script>
+</body>
+</html>

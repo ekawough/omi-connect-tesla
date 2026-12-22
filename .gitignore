@@ -1,1 +1,3 @@
-node_modules/
+.env
+*.pem
+/omi-connect-tesla
