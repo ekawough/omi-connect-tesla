@@ -14,7 +14,7 @@ Open http://localhost:3000 and press "Try it on a demo car". The demo car runs t
 
 ## What you can say
 
-Start with "Hey Tesla". You can pause after it, and you can ask for two things at once.
+Start with "Tesla" or "Hey Tesla". You can pause after it, and you can ask for two things at once.
 
 | Say | What happens |
 |---|---|
