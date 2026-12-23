@@ -1,0 +1,81 @@
+:root {
+  --paper: #edf0ec; --card: #fbfcfa; --ink: #17201c; --soft: #5a665f; --line: #cfd6cf;
+  --amber: #f2a33a; --amber-ink: #17201c; --good: #22784a; --bad: #b3352a; --shell: #dfe5de; --glass: #b9c4bc;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #0f1412; --card: #171e1a; --ink: #edf1ec; --soft: #9aa69e; --line: #2c3631; --good: #5fc48c; --bad: #f08a7e; --shell: #202924; --glass: #35413a; }
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--paper); color: var(--ink); font: 1rem/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+h1 { font-size: 2rem; line-height: 1.1; letter-spacing: -.02em; font-weight: 700; text-wrap: balance; }
+h2 { font-size: 1.05rem; margin: 2rem 0 .5rem; }
+a { color: inherit; }
+.sub, .fine, small { color: var(--soft); }
+.fine { font-size: .85rem; margin-top: 2rem; }
+.lead { font-size: 1.1rem; margin: .75rem 0 1.5rem; color: var(--soft); }
+.brand { font-weight: 600; margin-bottom: 1.5rem; }
+.narrow main, .lone { max-width: 28rem; margin: 0 auto; padding: 3rem 1.25rem; }
+.steps { padding-left: 1.2rem; } .steps li { margin: .5rem 0; }
+.banner { background: var(--amber); color: var(--amber-ink); text-align: center; padding: .5rem 1rem; font-weight: 600; font-size: .9rem; }
+
+.button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .6rem 1.1rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--card); color: var(--ink); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.button:active { transform: translateY(1px); }
+.button:disabled { opacity: .55; cursor: default; }
+.button.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.button.quiet { background: none; border-color: transparent; text-decoration: underline; }
+.button.danger { color: var(--bad); }
+.button.square { padding: 0; width: 3rem; flex: none; }
+.button.square svg { width: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.button.live { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); }
+.link { background: none; border: 0; font: inherit; color: var(--soft); text-decoration: underline; cursor: pointer; padding: .75rem; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+label { font-weight: 600; }
+input:not([type=checkbox]), select { width: 100%; min-width: 0; min-height: 3rem; padding: .5rem .9rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--card); color: var(--ink); font: inherit; }
+#codeform { display: grid; gap: .75rem; margin-top: 1rem; }
+#code { font-size: 1.6rem; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
+.row { display: flex; gap: .5rem; margin-top: .4rem; } .wrap { flex-wrap: wrap; margin-top: 1rem; }
+.message { min-height: 1.6rem; margin: .75rem 0; font-size: 1.05rem; font-weight: 600; }
+.message.good { color: var(--good); } .message.bad { color: var(--bad); }
+
+.dash { max-width: 62rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; display: grid; gap: 2rem; }
+.hero { text-align: center; }
+.car { max-width: 11rem; margin: 1rem auto; }
+.car svg { width: 100%; display: block; overflow: visible; }
+.body { fill: var(--shell); stroke: var(--ink); stroke-width: 3; }
+.glass { fill: var(--glass); } .roof { fill: var(--card); }
+.part { fill: var(--card); stroke: var(--line); stroke-width: 1.5; transition: fill .3s, transform .3s; }
+.window { fill: var(--glass); }
+.beams { fill: var(--amber); opacity: 0; }
+.car.asleep svg { opacity: .4; }
+.car.frunk .frunk, .car.trunk .trunk, .car.window .window, .car.port .port { fill: var(--amber); stroke: var(--ink); }
+.car.frunk .frunk { transform: translateY(-12px); } .car.trunk .trunk { transform: translateY(12px); }
+.car.climate .roof { fill: color-mix(in srgb, var(--amber) 45%, var(--card)); }
+.car.flash .beams { animation: flash .35s 4 alternate; }
+.car.honk svg { animation: honk .1s 6 alternate; }
+@keyframes flash { to { opacity: .85; } }
+@keyframes honk { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .car svg, .part { animation: none !important; transition: none; } .car.flash .beams { animation: none; opacity: .85; } }
+.lockstate { font-weight: 700; font-size: 1.2rem; margin-top: .75rem; } .lockstate.open { color: var(--bad); }
+.battery { max-width: 18rem; margin: 0 auto; font-variant-numeric: tabular-nums; }
+.battery strong { font-size: 1.5rem; }
+.bar { position: relative; height: .6rem; background: var(--shell); border-radius: .3rem; margin-top: .3rem; }
+.bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--good); transition: width .4s; }
+.bar b { position: absolute; top: -.2rem; bottom: -.2rem; width: 2px; background: var(--ink); left: 100%; }
+
+.notice { border: 2px solid var(--amber); border-radius: .75rem; padding: 1rem; margin-bottom: 1.25rem; display: grid; gap: .75rem; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: 1rem 0; }
+details { margin: 1rem 0; } summary { cursor: pointer; font-weight: 600; padding: .5rem 0; }
+.phrases { list-style: none; padding: 0; columns: 15rem; } .phrases li { padding: .2rem 0; break-inside: avoid; }
+.history { list-style: none; padding: 0; } .history li { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-top: 1px solid var(--line); }
+.history span:last-child { color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+.history .bad { color: var(--bad); }
+.switch { display: flex; gap: .75rem; align-items: flex-start; padding: .5rem 0; cursor: pointer; } .switch input { width: 1.4rem; height: 1.4rem; margin-top: .1rem; accent-color: var(--good); flex: none; }
+.switch small { display: block; font-weight: 400; } .pick { display: grid; gap: .3rem; margin-top: .75rem; }
+
+@media (min-width: 52rem) {
+  .dash { grid-template-columns: 20rem 1fr; gap: 4rem; padding-top: 3rem; }
+  .hero { position: sticky; top: 2rem; align-self: start; } .car { max-width: 13rem; }
+  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

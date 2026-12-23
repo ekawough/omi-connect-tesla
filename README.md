@@ -1,83 +1,55 @@
-# Omi Connect — Tesla
+# Tesla Connect for Omi
 
-Control your Tesla by voice using the [Omi](https://omi.me) wearable. Say **"Tesla, unlock my car"** and it happens instantly.
+Wear your Omi, say "Hey Tesla, unlock my car", and it unlocks.
 
-## How it works
+It is one small Go program and one Postgres database. It hears you through Omi, signs the command with Tesla's own library, and sends it straight to Tesla.
 
-1. Wear your Omi device
-2. Say "Tesla" followed by a command
-3. Your car responds
-
-## Commands
-
-| Say | Action |
-|-----|--------|
-| Tesla, unlock my car | Unlock doors |
-| Tesla, lock my car | Lock doors |
-| Tesla, open the trunk | Open rear trunk |
-| Tesla, open the frunk | Open front trunk |
-| Tesla, start climate | Turn on AC/heat |
-| Tesla, stop climate | Turn off climate |
-| Tesla, start charging | Start charging |
-| Tesla, stop charging | Stop charging |
-| Tesla, open charge port | Open charge port |
-| Tesla, honk | Honk horn |
-| Tesla, flash lights | Flash lights |
-| Tesla, find my car | Flash lights to locate |
-
-## Architecture
+## Try it now, with no keys
 
 ```
-Omi device → Railway webhook → Tesla VCP proxy (VPS) → Tesla API
+go run .
 ```
 
-- **Railway** — webhook server, processes voice commands
-- **VPS** — Tesla OAuth handler + Vehicle Command Protocol proxy
-- **Supabase** — stores Tesla session tokens per user
-- **Tesla Fleet API** — signed commands via VCP
+Open http://localhost:3000 and press "Try it on a demo car". The demo car runs the same code as a real one, and it can fall asleep too.
 
-## Setup (for users)
+## What you can say
 
-Install the app from the Omi store → tap Connect Tesla → sign in with your Tesla account → done.
+Start with "Tesla" or "Hey Tesla". You can pause after it, and you can ask for two things at once.
 
-## Self-hosting
+| Say | What happens |
+|---|---|
+| lock, unlock | doors |
+| open the trunk, pop the frunk | trunks |
+| warm up the car, turn off the climate, set it to 72 | climate |
+| defrost, turn on my seat heater | winter |
+| start charging, stop charging, charge to 80 percent | charging |
+| open the charge port | charge port |
+| vent the windows, close the windows | windows |
+| turn on sentry mode | Sentry |
+| honk, flash the lights | find the car |
+| start the car | drive without a key for two minutes |
+| how much battery do I have | battery, range, locks |
 
-### Requirements
-- Node.js 20+
-- Railway account
-- Hostinger VPS (or any VPS)
-- Supabase project
-- Tesla Developer account
+You can also ask inside Omi's chat.
 
-### Environment variables
+## Safety
+
+* By default only your own voice can unlock, open or start the car. Omi decides whose voice it is, so teach it yours first. Voice matching can be fooled, so treat it as a filter and not as a lock.
+* The dashboard opens only with a code sent to your Omi app.
+* Tesla tokens are encrypted before they are saved. What you say is never saved, only which command ran.
+* Calls that claim to be from Omi are refused without the secret key.
+
+## More
+
+* [How it works, and why it is fast](docs/how-it-works.md)
+* [Putting it live](docs/setup.md)
+
+## Tests
 
 ```
-SUPABASE_URL=
-SUPABASE_SERVICE_KEY=
-INTERNAL_SECRET=
-OMI_API_KEY=
-VCP_PROXY_URL=
-ANTHROPIC_API_KEY=
-TESLA_CLIENT_ID=
-TESLA_CLIENT_SECRET=
+go test -race ./...
 ```
 
-### VPS setup
-The VPS runs two services:
-1. `tesla-oauth` — Node.js OAuth handler (PM2, port 3458)
-2. `tesla-proxy` — Tesla HTTP proxy for signed VCP commands (systemd, port 4443)
+Set `TEST_DATABASE_URL` to an empty Postgres database to include the database tests.
 
-nginx routes `/api/1/vehicles/` to the VCP proxy and `/auth/tesla`, `/callback` to the OAuth handler.
-
-## Security
-
-- Tesla tokens encrypted at rest in Supabase
-- Voice transcripts never stored
-- Commands signed via Tesla's Vehicle Command Protocol
-- Rate limiting per user (20 commands/30 seconds)
-
-## License
-
-MIT — free to use, modify, and distribute.
-
-Built by [Kawough Marketing LLC](https://omideveloper.com)
+MIT licensed. Built by [Kawough Marketing LLC](https://omideveloper.com). Not made or endorsed by Tesla.

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Tesla Connect for Omi</title>
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+{{if .Demo}}<p class="banner">This is a demo car. Nothing here moves a real one.</p>{{end}}
+<main id="app" class="dash" hidden>
+  <section class="hero" aria-label="Your car">
+    <header>
+      <h1 id="name">Your car</h1>
+      <p id="where" class="sub">Loading</p>
+    </header>
+    <div id="car" class="car">
+      <svg viewBox="0 0 200 400" role="img" aria-labelledby="cartitle">
+        <title id="cartitle">The car seen from above</title>
+        <g class="beams"><path d="M48 34 L18 -30 L78 -30 Z"/><path d="M152 34 L122 -30 L182 -30 Z"/></g>
+        <path class="body" d="M58 24 Q100 6 142 24 Q164 34 166 74 L170 150 L170 280 L166 340 Q162 376 138 384 Q100 394 62 384 Q38 376 34 340 L30 280 L30 150 L34 74 Q36 34 58 24 Z"/>
+        <path class="part frunk" d="M60 36 Q100 20 140 36 Q152 44 154 76 L154 108 Q100 92 46 108 L46 76 Q48 44 60 36 Z"/>
+        <path class="glass" d="M46 122 Q100 104 154 122 L144 162 Q100 150 56 162 Z"/>
+        <path class="roof" d="M58 174 Q100 164 142 174 L142 262 Q100 270 58 262 Z"/>
+        <path class="part window" d="M38 142 L49 172 L49 214 L38 214 Z"/><path class="part window" d="M162 142 L151 172 L151 214 L162 214 Z"/>
+        <path class="part window" d="M38 222 L49 222 L49 264 L38 290 Z"/><path class="part window" d="M162 222 L151 222 L151 264 L162 290 Z"/>
+        <path class="glass" d="M56 274 Q100 282 144 274 L152 308 Q100 320 48 308 Z"/>
+        <path class="part trunk" d="M46 320 Q100 334 154 320 L152 346 Q148 368 134 372 Q100 380 66 372 Q52 368 48 346 Z"/>
+        <circle class="part port" cx="36" cy="322" r="7"/>
+      </svg>
+      <p class="lockstate" id="lockstate"></p>
+    </div>
+    <div class="battery">
+      <p><strong id="pct">–</strong> <span id="range"></span></p>
+      <div class="bar"><i id="fill"></i><b id="limit"></b></div>
+    </div>
+    <button class="link" id="refresh">Check again</button>
+  </section>
+
+  <section class="controls" aria-label="Controls">
+    <div class="notice" id="pair" hidden>
+      <p><strong>One step left.</strong> Your car has to approve this app before it will listen.</p>
+      <a class="button primary" id="pairlink">Approve in the Tesla app</a>
+    </div>
+    <div class="notice" id="expired" hidden>
+      <p><strong>Your Tesla sign in has expired.</strong> Commands are off until you sign in again.</p>
+      <a class="button primary" href="/connect">Sign in to Tesla</a>
+    </div>
+
+    <form id="say">
+      <label for="text">Say or type a command</label>
+      <div class="row">
+        <input id="text" placeholder="Hey Tesla, warm up the car" autocomplete="off" maxlength="500">
+        <button class="button square" type="button" id="mic" hidden aria-label="Speak"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button class="button primary">Send</button>
+      </div>
+    </form>
+    <p class="message" id="msg" role="status"></p>
+
+    <div class="grid" id="buttons"></div>
+
+    <details>
+      <summary>Everything you can say</summary>
+      <ul class="phrases">
+        <li>Hey Tesla, lock the car</li><li>Hey Tesla, unlock the car</li>
+        <li>Hey Tesla, warm up the car</li><li>Hey Tesla, set the temperature to 72</li>
+        <li>Hey Tesla, turn off the climate</li><li>Hey Tesla, defrost the car</li>
+        <li>Hey Tesla, heat up my seat</li><li>Hey Tesla, pop the trunk</li>
+        <li>Hey Tesla, open the frunk</li><li>Hey Tesla, vent the windows</li>
+        <li>Hey Tesla, close the windows</li><li>Hey Tesla, open the charge port</li>
+        <li>Hey Tesla, start charging</li><li>Hey Tesla, charge to 80 percent</li>
+        <li>Hey Tesla, turn on sentry mode</li><li>Hey Tesla, find my car</li>
+        <li>Hey Tesla, honk the horn</li><li>Hey Tesla, start the car</li>
+        <li>Hey Tesla, how much battery is left</li><li>Hey Tesla, lock the car and turn on sentry mode</li>
+      </ul>
+    </details>
+
+    <h2>Recent</h2>
+    <ol class="history" id="history"></ol>
+
+    <h2>Settings</h2>
+    <label class="switch"><input type="checkbox" id="owner"><span>Only my voice can open the car<small>Unlock, trunk, frunk, windows and start. Teach Omi your voice first, in Omi’s settings.</small></span></label>
+    <label class="pick" id="carpick" hidden>Car <select id="cars"></select></label>
+    <div class="row wrap">
+      <button class="button" id="sleep" hidden>Put the demo car to sleep</button>
+      <button class="button danger" id="disconnect">Disconnect</button>
+    </div>
+  </section>
+</main>
+<main id="none" class="lone" hidden>
+  <p class="brand">Tesla Connect for Omi</p>
+  <h1>Connect your Tesla</h1>
+  <p class="lead">You sign in on Tesla’s own page. We never see your password, and you can take access back at any time.</p>
+  <a class="button primary" href="/connect">Sign in to Tesla</a>
+  <button class="button quiet" id="trydemo">Use a demo car first</button>
+  <p class="message" id="nonemsg" role="status"></p>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
