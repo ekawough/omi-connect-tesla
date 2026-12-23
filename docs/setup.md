@@ -34,3 +34,7 @@ Copy the app id and secret into `OMI_APP_ID` and `OMI_APP_SECRET`, and restart.
 ## 4. Your car
 
 Turn the app on in Omi, open it, type the code, and sign in to Tesla. Then tap Approve so the car accepts the key. Stand next to the car for the first tries: flash the lights, then lock, then unlock.
+
+## Leave Omi on its normal transcription
+
+Omi can also transcribe on the phone (Settings, Developer Settings, Transcription). Do not use that with this app. It works on 5 seconds of audio at a time, still sends the text through Omi's servers, and does not match your voice, so "only my voice" would refuse to open the car.
