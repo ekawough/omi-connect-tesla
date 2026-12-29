@@ -33,11 +33,11 @@ var (
 	wakeRE  = regexp.MustCompile(`(?:^|[.!?]\s*|\b(?:hey|hay|hi|ok|okay|yo)[,.!]?\s+)(?:hey[,.!]?\s+|ok(?:ay)?[,.!]?\s+)?(?:tesla|tessla|tesler)\b[,.!?:;]*\s*`)
 	spaceRE = regexp.MustCompile(`\s+`)
 	junkRE  = regexp.MustCompile(`[^a-z0-9.,!? ]`)
-	leadRE  = regexp.MustCompile(`^(?:please|can you|could you|would you|will you|go ahead and|i need you to|i want you to|just|now|um|uh|and|then|also|to|my|[,\s])\s*`)
+	leadRE  = regexp.MustCompile(`^(?:please|kindly|can you|could you|would you|will you|can we|could we|go ahead and|go ahead|i need you to|i want you to|id like you to|i would like you to|i need to|i want to|id like to|we need to|we want to|lets|let us|you can|quickly|quick|just|now|so|well|yeah|yes|okay|ok|hey|um|uh|and|then|also|to|my|[,\s])\s*`)
 	// After a command, only these may follow. Anything else means the person was
 	// talking about the car, not to it.
-	endRE  = regexp.MustCompile(`^(?:\s*(?:please|now|for me|right now|thanks|thank you|real quick))*\s*(?:$|[.!?])`)
-	joinRE = regexp.MustCompile(`^(?:\s*(?:please|now|for me|right now))*\s*(?:,\s*(?:and\s+|then\s+)?|(?:and\s+then|and|then)\s+)`)
+	endRE  = regexp.MustCompile(`^(?:\s*(?:please|now|for me|for us|right now|thanks|thank you|real quick|quickly|quick|already|okay|ok))*\s*(?:$|[.!?])`)
+	joinRE = regexp.MustCompile(`^(?:\s*(?:please|now|for me|for us|right now|quickly|quick))*\s*(?:,\s*(?:and\s+|then\s+)?|(?:and\s+then|and|then)\s+)`)
 )
 
 const maxActions = 4

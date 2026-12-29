@@ -62,14 +62,23 @@ type rule struct {
 	re   *regexp.Regexp
 }
 
-const car = `(?: (?:the |my )?(?:car|tesla|doors?|vehicle|model [3sxy]|it))?`
+// det is the small word in front of a thing. People say "my car", "our car",
+// "this car" and "the car" and mean the same.
+const det = `(?:(?:the|my|our|your|this|that|a|all the|all) )`
 
-func r(name, pattern string) rule { return rule{name, regexp.MustCompile(`^(?:` + pattern + `)\b`)} }
+const car = `(?: ` + det + `?(?:car doors?|cars?|tesla|doors?|vehicle|truck|cybertruck|ride|model [3sxy]|it))?`
+
+func r(name, pattern string) rule {
+	for _, old := range []string{"(?:the |my |your )", "(?:the |my )", "(?:the )"} {
+		pattern = strings.ReplaceAll(pattern, old, det)
+	}
+	return rule{name, regexp.MustCompile(`^(?:` + pattern + `)\b`)}
+}
 
 // The longest match wins, so order does not matter.
 var rules = []rule{
 	r("lock", `lock(?: up)?`+car+`(?: up)?`),
-	r("unlock", `(?:unlock|un lock)`+car+`|open (?:the |my )?(?:car|doors?)`),
+	r("unlock", `(?:unlock|un lock)`+car+`|open (?:the |my )?(?:car doors?|car|doors?)`),
 	r("trunk", `(?:open|pop|close|shut) (?:the |my )?(?:rear )?(?:trunk|boot|hatch|liftgate)`),
 	r("frunk", `(?:open|pop) (?:the |my )?(?:frunk|front trunk|front)`),
 	r("climate_on", `(?:turn on|start) (?:the |my )?(?:ac|air|air conditioning|climate|climate control|heat|heater)|turn (?:the |my )?(?:ac|air|climate|heat|heater) on|(?:warm|heat|cool)(?: up| down)?`+car+`(?: up| down)?|precondition`+car),
