@@ -52,4 +52,6 @@ go test -race ./...
 
 Set `TEST_DATABASE_URL` to an empty Postgres database to include the database tests.
 
+Questions or problems: support@omideveloper.com
+
 MIT licensed. Built by [Omi Developer](https://omideveloper.com). Not made or endorsed by Tesla.
