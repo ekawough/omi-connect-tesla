@@ -113,8 +113,7 @@ async function readCar() {
 async function load(checkKey) {
   const s = await api("/api/state" + (checkKey ? "?key=1" : ""));
   $("app").hidden = !s.connected;
-  $("none").hidden = s.connected;
-  if (!s.connected) return s;
+  if (!s.connected) { location.reload(); return s; }
   $("name").textContent = s.car_name;
   $("expired").hidden = !s.signed_out;
   if (checkKey) {
@@ -188,7 +187,6 @@ $("refresh").onclick = () => readCar().catch((e) => say(e.message, "bad"));
 $("owner").onchange = (e) => api("/api/settings", { owner_voice: e.target.checked }).then(() => say("Saved", "good"), (err) => { e.target.checked = !e.target.checked; say(err.message, "bad"); });
 $("cars").onchange = (e) => api("/api/settings", { car: Number(e.target.value) }).then(() => location.reload(), (err) => say(err.message, "bad"));
 $("sleep").onclick = () => api("/api/sleep", {}).then(readCar).then(() => say("The demo car is asleep. Give it a command to see it wake."), (e) => say(e.message, "bad"));
-$("trydemo").onclick = () => api("/api/demo-car", {}).then(() => location.reload(), (e) => { $("nonemsg").textContent = e.message; });
 
 // Two taps, because it cannot be undone by accident.
 let sure = false;

@@ -36,6 +36,8 @@ Paste the App ID and API key from Omi into the setup page. They are checked with
 
 ## 4. Your car
 
+The first person to connect a Tesla is the owner of the server and gets the screen with the car and its buttons. Everyone after that only sees the steps to connect, then talks to Omi.
+
 Turn the app on in Omi, open it, type the code, and sign in to Tesla. Then tap Approve so the car accepts the key. Stand next to the car for the first tries: flash the lights, then lock, then unlock.
 
 ## Leave Omi on its normal transcription

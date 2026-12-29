@@ -46,6 +46,7 @@ type App struct {
 	codes codes
 
 	mu       sync.Mutex
+	owner    string // the one person who gets the car screen
 	accounts map[string]cached
 	locks    map[string]chan struct{} // one command at a time per car
 	recent   map[string][]time.Time   // command times, for the rate limit

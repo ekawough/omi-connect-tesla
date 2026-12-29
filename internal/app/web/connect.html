@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Tesla Connect for Omi</title>
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="narrow">
+<main>
+  <p class="brand">Tesla Connect for Omi</p>
+
+  <section id="signin" hidden>
+    <h1>Connect your Tesla</h1>
+    <p class="lead">You do this once. You sign in on Tesla’s own page, so we never see your password.</p>
+    <a class="button primary wide" href="/connect">Sign in to Tesla</a>
+    <button class="button quiet wide" id="trydemo">No Tesla? Use a pretend car</button>
+  </section>
+
+  <section id="approve" hidden>
+    <h1>Now let it reach your car</h1>
+    <p class="lead">Tesla asks you to approve this in the Tesla app. Then come back here.</p>
+    <a class="button primary wide" id="pairlink">Approve in the Tesla app</a>
+    <button class="button quiet wide" id="recheck">I approved it</button>
+  </section>
+
+  <section id="again" hidden>
+    <h1>Sign in to Tesla again</h1>
+    <p class="lead">Your Tesla sign in has expired, so commands are off until you do.</p>
+    <a class="button primary wide" href="/connect">Sign in to Tesla</a>
+  </section>
+
+  <section id="done" hidden>
+    <h1>You’re connected</h1>
+    <p class="lead"><span id="name"></span> is ready. You can close this page. From now on, just talk to your Omi.</p>
+    <ul class="says">
+      <li>“Hey Tesla, lock the car”</li>
+      <li>“Hey Tesla, warm up the car”</li>
+      <li>“Hey Tesla, how much battery is left?”</li>
+    </ul>
+    <p class="heard" id="heard" hidden></p>
+  </section>
+
+  <section id="settings" hidden>
+    <h2>Settings</h2>
+    <label class="switch"><input type="checkbox" id="owner"><span>Only my voice can open the car<small>Unlock, trunk, frunk, windows and start. Teach Omi your voice first, in Omi’s settings.</small></span></label>
+    <label class="pick" id="carpick" hidden>Car <select id="cars"></select></label>
+    <button class="button danger wide" id="disconnect">Disconnect and delete my data</button>
+  </section>
+
+  <p class="message" id="msg" role="status"></p>
+  <p class="fine">Tesla Connect is an independent app. It is not made by Tesla.</p>
+</main>
+<script src="/static/connect.js"></script>
+</body>
+</html>

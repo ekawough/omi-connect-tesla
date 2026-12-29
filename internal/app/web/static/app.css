@@ -15,7 +15,7 @@ a { color: inherit; }
 .fine { font-size: .85rem; margin-top: 2rem; }
 .lead { font-size: 1.1rem; margin: .75rem 0 1.5rem; color: var(--soft); }
 .brand { font-weight: 600; margin-bottom: 1.5rem; }
-.narrow main, .lone { max-width: 28rem; margin: 0 auto; padding: 3rem 1.25rem; }
+.narrow main { max-width: 28rem; margin: 0 auto; padding: 3rem 1.25rem; }
 .steps { padding-left: 1.2rem; } .steps li { margin: .5rem 0; }
 .banner { background: var(--amber); color: var(--amber-ink); text-align: center; padding: .5rem 1rem; font-weight: 600; font-size: .9rem; }
 
@@ -86,3 +86,6 @@ details { margin: 1rem 0; } summary { cursor: pointer; font-weight: 600; padding
 #steps h2 { margin: 2rem 0 .5rem; } #steps .notice h2 { margin: 0; } #steps p { margin: .5rem 0; }
 #steps img { border-radius: .75rem; } #qr { background: #fff; image-rendering: pixelated; justify-self: center; }
 [hidden] { display: none !important; }
+.wide { display: flex; width: 100%; margin-top: .75rem; }
+.says { list-style: none; padding: 0; } .says li { padding: .7rem 0; border-top: 1px solid var(--line); font-size: 1.1rem; }
+.heard { margin-top: 1rem; font-weight: 600; } #settings { margin-top: 2.5rem; } #settings .danger { margin-top: 1.25rem; }

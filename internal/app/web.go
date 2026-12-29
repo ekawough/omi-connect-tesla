@@ -51,12 +51,12 @@ func (a *App) Handler() http.Handler {
 	m.HandleFunc("POST /api/code", a.sendCode)
 	m.HandleFunc("POST /api/login", a.login)
 	m.HandleFunc("GET /api/state", a.signedIn(a.state))
-	m.HandleFunc("GET /api/status", a.signedIn(a.status))
-	m.HandleFunc("POST /api/run", a.signedIn(a.runButton))
-	m.HandleFunc("POST /api/say", a.signedIn(a.say))
+	m.HandleFunc("GET /api/status", a.carScreen(a.status))
+	m.HandleFunc("POST /api/run", a.carScreen(a.runButton))
+	m.HandleFunc("POST /api/say", a.carScreen(a.say))
 	m.HandleFunc("POST /api/settings", a.signedIn(a.settings))
 	m.HandleFunc("POST /api/demo-car", a.signedIn(a.useDemoCar))
-	m.HandleFunc("POST /api/sleep", a.signedIn(a.sleep))
+	m.HandleFunc("POST /api/sleep", a.carScreen(a.sleep))
 	m.HandleFunc("POST /api/disconnect", a.signedIn(a.disconnect))
 
 	m.HandleFunc("GET /health", a.health)
@@ -131,7 +131,11 @@ func (a *App) home(w http.ResponseWriter, r *http.Request) {
 	uid, session := r.URL.Query().Get("uid"), a.cookie(r, sessionCookie)
 	switch {
 	case session != "" && (uid == "" || uid == session):
-		a.page(w, http.StatusOK, "dashboard.html", map[string]any{"Demo": isDemo(session)})
+		name := "connect.html"
+		if acct, err := a.account(r.Context(), session); isDemo(session) || (a.hasCarScreen(session) && err == nil && !acct.Demo) {
+			name = "dashboard.html"
+		}
+		a.page(w, http.StatusOK, name, map[string]any{"Demo": isDemo(session)})
 	case uid != "" && !isDemo(uid):
 		a.page(w, http.StatusOK, "login.html", map[string]string{"UID": uid})
 	default:
@@ -263,6 +267,7 @@ func (a *App) link(ctx context.Context, uid, code string) (store.Account, error)
 		return acct, err
 	}
 	a.remember(acct)
+	a.claimOwner(ctx, uid)
 	return acct, nil
 }
 
@@ -283,6 +288,7 @@ func (a *App) state(w http.ResponseWriter, r *http.Request) {
 		Cars       []car         `json:"cars"`
 		OwnerVoice bool          `json:"owner_voice"`
 		PairURL    string        `json:"pair_url,omitempty"`
+		KeyUnknown bool          `json:"key_unknown,omitempty"` // Tesla did not say if the car approved us
 		History    []store.Entry `json:"history"`
 	}{Cars: []car{}, History: []store.Entry{}}
 	acct, err := a.account(r.Context(), uid)
@@ -307,10 +313,14 @@ func (a *App) state(w http.ResponseWriter, r *http.Request) {
 		out.History = h
 	}
 	if r.URL.Query().Get("key") != "" && !acct.Demo && !acct.SignedOut && a.fleet != nil {
-		if auth, err := a.auth(r.Context(), acct); err == nil {
-			if ok, err := a.fleet.Paired(r.Context(), auth, acct.VIN); err == nil && !ok {
-				out.PairURL = "https://tesla.com/_ak/" + a.domain()
-			}
+		paired := false
+		auth, err := a.auth(r.Context(), acct)
+		if err == nil {
+			paired, err = a.fleet.Paired(r.Context(), auth, acct.VIN)
+		}
+		out.KeyUnknown = err != nil
+		if err == nil && !paired {
+			out.PairURL = "https://tesla.com/_ak/" + a.domain()
 		}
 	}
 	reply(w, http.StatusOK, out)

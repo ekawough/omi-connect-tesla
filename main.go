@@ -134,6 +134,7 @@ func serve() error {
 	}
 
 	a := app.New(cfg, db, fleet, tesla.NewSim(350*time.Millisecond, 4*time.Second), oauth)
+	a.LoadOwner(ctx)
 	if err := a.LoadOmiApp(ctx); err != nil {
 		return err
 	}

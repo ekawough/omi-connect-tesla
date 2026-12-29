@@ -408,6 +408,69 @@ func TestSignInAndConnect(t *testing.T) {
 	}
 }
 
+func TestOnlyTheOwnerGetsTheCarScreen(t *testing.T) {
+	r := newRig(t)
+	r.connect()
+	ctx := context.Background()
+	r.app.LoadOwner(ctx) // a server that already had one account
+	page := func(c *http.Client) string {
+		res, err := c.Get(r.srv.URL + "/")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		b, _ := io.ReadAll(res.Body)
+		return string(b)
+	}
+	c := browser(t)
+	r.signIn(c, owner)
+	if !strings.Contains(page(c), "app.js") {
+		t.Error("the owner lost the car screen")
+	}
+
+	g := browser(t)
+	r.signIn(g, "guest")
+	if !strings.Contains(page(g), "connect.js") {
+		t.Error("a new person did not get the connect page")
+	}
+	if _, err := r.app.link(ctx, "guest", "code"); err != nil {
+		t.Fatal(err)
+	}
+	if b := page(g); !strings.Contains(b, "connect.js") || strings.Contains(b, "app.js") {
+		t.Error("a connected person got the car screen")
+	}
+	for _, p := range []string{"/api/run", "/api/say", "/api/sleep"} {
+		if code, _ := post(t, g, r.srv.URL+p, `{"name":"unlock","text":"Hey Tesla, unlock the car"}`); code != 403 {
+			t.Errorf("%s: %d", p, code)
+		}
+	}
+	r.want("calls to the car", len(r.sent()), 0)
+	if code, _ := post(t, g, r.srv.URL+"/api/settings", `{"owner_voice":false}`); code != 200 {
+		t.Error("settings", code)
+	}
+	r.fleet.paired = false
+	res, _ := g.Get(r.srv.URL + "/api/state?key=1")
+	b, _ := io.ReadAll(res.Body)
+	if !strings.Contains(string(b), "tesla.com/_ak/") {
+		t.Errorf("no link to approve the key: %s", b)
+	}
+	if code, _ := post(t, g, r.srv.URL+"/api/disconnect", `{}`); code != 200 {
+		t.Error("disconnect", code)
+	}
+}
+
+func TestNoOwnerIsGuessedAmongMany(t *testing.T) {
+	r := newRig(t)
+	r.connect()
+	a, _ := r.db.Get(context.Background(), owner)
+	a.UID = "second"
+	_ = r.db.Save(context.Background(), a)
+	r.app.LoadOwner(context.Background())
+	if r.app.hasCarScreen(owner) || r.app.hasCarScreen("second") || r.app.hasCarScreen("") {
+		t.Error("an owner was guessed")
+	}
+}
+
 func TestCodesCannotBeGuessed(t *testing.T) {
 	r := newRig(t)
 	c := browser(t)
