@@ -68,11 +68,11 @@ func (p *Postgres) seal(uid, s string) []byte {
 func (p *Postgres) open(uid string, b []byte) (string, error) {
 	n := p.aead.NonceSize()
 	if len(b) < n {
-		return "", errors.New("saved token is damaged")
+		return "", errors.New("saved secret is damaged")
 	}
 	s, err := p.aead.Open(nil, b[:n], b[n:], []byte(uid))
 	if err != nil {
-		return "", errors.New("saved token cannot be read: APP_SECRET has changed")
+		return "", errors.New("saved secret cannot be read: APP_SECRET has changed")
 	}
 	return string(s), nil
 }
@@ -195,3 +195,25 @@ func (p *Postgres) Entries(ctx context.Context, uid string, n int) ([]Entry, err
 }
 
 func (p *Postgres) Ping(ctx context.Context) error { return p.db.Ping(ctx) }
+
+func (p *Postgres) Secret(ctx context.Context, name string, create func() (string, error)) (string, error) {
+	label := "secret:" + name
+	read := func() (string, error) {
+		var b []byte
+		if err := p.db.QueryRow(ctx, "select value from tesla_connect.secrets where name = $1", name).Scan(&b); err != nil {
+			return "", err
+		}
+		return p.open(label, b)
+	}
+	s, err := read()
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return s, err
+	}
+	if s, err = create(); err != nil {
+		return "", err
+	}
+	if _, err := p.db.Exec(ctx, "insert into tesla_connect.secrets (name, value) values ($1, $2) on conflict do nothing", name, p.seal(label, s)); err != nil {
+		return "", err
+	}
+	return read() // another copy may have saved first, and its value wins
+}

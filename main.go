@@ -96,11 +96,22 @@ func serve() error {
 	switch {
 	case id == "" && secret == "" && key == "":
 		slog.Warn("Tesla keys are not set. Only the demo car works.")
-	case id == "" || secret == "" || key == "":
-		return errors.New("set all of TESLA_CLIENT_ID, TESLA_CLIENT_SECRET and TESLA_PRIVATE_KEY, or none of them")
+	case id == "" || secret == "":
+		return errors.New("set both TESLA_CLIENT_ID and TESLA_CLIENT_SECRET, or neither")
 	case env("DATABASE_URL", "") == "":
 		return errors.New("real cars need DATABASE_URL, so sign ins survive a restart")
 	default:
+		if key == "" {
+			// No key given, so make one the first time and keep it encrypted in
+			// the database. Nobody ever has to see or copy it.
+			c, cancel := context.WithTimeout(ctx, 20*time.Second)
+			var err error
+			key, err = db.Secret(c, "tesla-private-key", newKey)
+			cancel()
+			if err != nil {
+				return err
+			}
+		}
 		priv, err := parseKey(key)
 		if err != nil {
 			return err
@@ -128,6 +139,9 @@ func serve() error {
 	srv := &http.Server{Addr: ":" + port, Handler: a.Handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: 2 * time.Minute}
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()
+	if fleet != nil {
+		go keepRegistering(ctx)
+	}
 	slog.Info("ready", "port", port, "url", cfg.BaseURL, "tesla", fleet != nil)
 	select {
 	case err := <-failed:
@@ -172,21 +186,47 @@ func publicPEM(k *ecdsa.PrivateKey) (string, error) {
 	return string(pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: b})), err
 }
 
-func keygen() error {
+func newKey() (string, error) {
 	k, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
-		return err
+		return "", err
 	}
 	b, err := x509.MarshalECPrivateKey(k)
+	return string(pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: b})), err
+}
+
+func keygen() error {
+	k, err := newKey()
 	if err != nil {
 		return err
 	}
 	fmt.Fprintln(os.Stderr, "This is the key that opens your car. Save it as TESLA_PRIVATE_KEY and nowhere else.")
-	return pem.Encode(os.Stdout, &pem.Block{Type: "EC PRIVATE KEY", Bytes: b})
+	_, err = fmt.Print(k)
+	return err
 }
 
-// register tells Tesla which domain and public key belong to this app. It is
-// needed once, after the server is live, and again if the key changes.
+// keepRegistering registers with Tesla at every start, which is harmless to
+// repeat. Tesla fetches our public key while it does, so the first try can come
+// before the host has switched traffic to this copy.
+func keepRegistering(ctx context.Context) {
+	for wait := 15 * time.Second; wait <= 8*time.Minute; wait *= 2 {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+		err := register()
+		if err == nil {
+			slog.Info("registered with Tesla")
+			return
+		}
+		slog.Warn("could not register with Tesla yet", "err", err)
+	}
+	slog.Error("gave up registering with Tesla. Real cars will refuse commands until a restart succeeds")
+}
+
+// register tells Tesla which domain and public key belong to this app. The server
+// does this by itself at start; the command is there to run it by hand.
 func register() error {
 	u, err := url.Parse(env("APP_URL", ""))
 	if err != nil || u.Scheme != "https" {

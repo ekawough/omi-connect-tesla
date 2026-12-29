@@ -26,7 +26,7 @@ What we cannot speed up is a car in deep sleep. Tesla says waking takes 10 to 60
 
 **Fleet API.** Tesla's official web service for apps.
 
-**Vehicle Command Protocol.** Newer Teslas only obey commands signed with a key the owner has approved. Tesla passes the message along but cannot forge it. Our key is `TESLA_PRIVATE_KEY`. Its public half sits at `/.well-known/appspecific/com.tesla.3p.public-key.pem`, where Tesla looks for it.
+**Vehicle Command Protocol.** Newer Teslas only obey commands signed with a key the owner has approved. Tesla passes the message along but cannot forge it. The server makes our key at its first start and keeps it encrypted in the database (or uses `TESLA_PRIVATE_KEY` if you set one). Its public half sits at `/.well-known/appspecific/com.tesla.3p.public-key.pem`, where Tesla looks for it.
 
 **Two computers in the car.** One handles doors, the other the touchscreen. We open a secure session only with the one a command needs, so unlocking never waits for the touchscreen.
 

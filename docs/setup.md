@@ -12,8 +12,9 @@ The app makes its own tables in a private area of the database called `tesla_con
 
 1. At [developer.tesla.com](https://developer.tesla.com), open your app. Allowed origin is `APP_URL`. Allowed redirect is `APP_URL/callback`. It needs vehicle information, vehicle commands and charging management.
 2. Set `TESLA_CLIENT_ID` and `TESLA_CLIENT_SECRET`.
-3. Set `TESLA_PRIVATE_KEY`. If you still have the key from the old server and keep the same address, use it, and cars that approved it stay approved. Otherwise make one with `go run . keygen`. Keep it secret. It opens cars.
-4. Restart, then register once with the same settings: `go run . register`.
+3. Restart. The server makes the key that opens your car, keeps it encrypted in the database, and registers itself with Tesla. The log says `registered with Tesla` when that worked, usually within a minute.
+
+Already have a key from an earlier server at the same address? Set it as `TESLA_PRIVATE_KEY` first, and cars that approved it stay approved. Do not change `APP_SECRET` later. The saved key could not be read any more, and every car would have to approve a new one.
 
 ## 3. Omi
 

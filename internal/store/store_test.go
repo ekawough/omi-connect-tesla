@@ -27,7 +27,7 @@ func TestPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer p.Close()
-	if _, err := p.db.Exec(ctx, "truncate tesla_connect.accounts cascade"); err != nil {
+	if _, err := p.db.Exec(ctx, "truncate tesla_connect.accounts, tesla_connect.secrets cascade"); err != nil {
 		t.Fatal(err)
 	}
 	check(t, p)
@@ -49,10 +49,18 @@ func TestPostgres(t *testing.T) {
 	if _, err := q.Get(ctx, "enc"); err == nil {
 		t.Error("another secret could read the tokens")
 	}
+	if _, err := q.Secret(ctx, "k", func() (string, error) { return "replaced", nil }); err == nil {
+		t.Error("another secret read or replaced the saved key")
+	}
 }
 
 func check(t *testing.T, s Store) {
 	ctx := context.Background()
+	for _, v := range []string{"first", "second"} {
+		if got, err := s.Secret(ctx, "k", func() (string, error) { return v, nil }); got != "first" || err != nil {
+			t.Fatalf("secret: %q, %v", got, err)
+		}
+	}
 	if _, err := s.Get(ctx, "nobody"); !errors.Is(err, ErrNone) {
 		t.Fatalf("missing account: %v", err)
 	}

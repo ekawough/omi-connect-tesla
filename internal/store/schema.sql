@@ -32,5 +32,11 @@ create table if not exists tesla_connect.commands (
 );
 create index if not exists commands_uid_at on tesla_connect.commands (uid, at desc);
 
+create table if not exists tesla_connect.secrets (
+  name  text primary key,
+  value bytea not null
+);
+
+alter table tesla_connect.secrets enable row level security;
 alter table tesla_connect.accounts enable row level security;
 alter table tesla_connect.commands enable row level security;

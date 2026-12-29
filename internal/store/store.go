@@ -55,6 +55,8 @@ type Store interface {
 	Expiring(ctx context.Context, t time.Time) ([]string, error)
 	AddEntry(ctx context.Context, uid string, e Entry) error
 	Entries(ctx context.Context, uid string, n int) ([]Entry, error)
+	// Secret returns a value the server made for itself, making it the first time.
+	Secret(ctx context.Context, name string, create func() (string, error)) (string, error)
 	Ping(ctx context.Context) error
 }
 
@@ -64,11 +66,12 @@ type Memory struct {
 	refresh  sync.Mutex
 	accounts map[string]Account
 	entries  map[string][]Entry
+	secrets  map[string]string
 	Max      int // most accounts to hold; 0 means no limit
 }
 
 func NewMemory() *Memory {
-	return &Memory{accounts: map[string]Account{}, entries: map[string][]Entry{}}
+	return &Memory{accounts: map[string]Account{}, entries: map[string][]Entry{}, secrets: map[string]string{}}
 }
 
 func (m *Memory) Get(_ context.Context, uid string) (Account, error) {
@@ -172,3 +175,16 @@ func (m *Memory) Entries(_ context.Context, uid string, n int) ([]Entry, error) 
 }
 
 func (m *Memory) Ping(context.Context) error { return nil }
+
+func (m *Memory) Secret(_ context.Context, name string, create func() (string, error)) (string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if s, ok := m.secrets[name]; ok {
+		return s, nil
+	}
+	s, err := create()
+	if err == nil {
+		m.secrets[name] = s
+	}
+	return s, err
+}
