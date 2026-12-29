@@ -31,6 +31,8 @@ func TestCommands(t *testing.T) {
 		"Hey Tesla lock all the doors":                           {"lock"},
 		"Hey Tesla I want to unlock my car doors":                {"unlock"},
 		"Hey Tesla pop our frunk":                                {"frunk"},
+		"Hey Tesla open up the car":                              {"unlock"},
+		"Hey Tesla go unlock my damn car":                        {"unlock"},
 		"Hey Tesla open our trunk":                               {"trunk"},
 		"Hey Tesla warm up our car":                              {"climate_on"},
 		"hey tesla lock":                                         {"lock"},
