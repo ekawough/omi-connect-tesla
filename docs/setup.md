@@ -18,6 +18,8 @@ Already have a key from an earlier server at the same address? Set it as `TESLA_
 
 ## 3. Omi
 
+Open `APP_URL/setup`, paste your `OMI_WEBHOOK_KEY`, and scan the code with your phone. The page has a copy button for every field below, and takes the app id and API key at the end.
+
 In the Omi app, make an app with these addresses. `KEY` is your `OMI_WEBHOOK_KEY`.
 
 | Omi asks for | Value |
@@ -30,7 +32,7 @@ In the Omi app, make an app with these addresses. `KEY` is your `OMI_WEBHOOK_KEY
 
 Setup Completed has to stay empty. If it is filled in, Omi will not turn the app on until the car is connected, and the sign in code cannot reach you until the app is on.
 
-Copy the app id and secret into `OMI_APP_ID` and `OMI_APP_SECRET`, and restart.
+Paste the App ID and API key from Omi into the setup page. They are checked with Omi, saved encrypted, and work at once. You can also set `OMI_APP_ID` and `OMI_APP_SECRET` on the host instead, and those win.
 
 ## 4. Your car
 

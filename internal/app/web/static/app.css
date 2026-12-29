@@ -79,3 +79,10 @@ details { margin: 1rem 0; } summary { cursor: pointer; font-weight: 600; padding
   .hero { position: sticky; top: 2rem; align-self: start; } .car { max-width: 13rem; }
   .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+.field { display: grid; grid-template-columns: 1fr auto; gap: .25rem .75rem; align-items: center; padding: .75rem 0; border-top: 1px solid var(--line); }
+.field b { grid-column: 1 / -1; } .field code { overflow-wrap: anywhere; font-size: .9rem; color: var(--soft); }
+#steps { margin-top: 1rem; } #steps form { display: grid; gap: .5rem; }
+#steps h2 { margin: 2rem 0 .5rem; } #steps .notice h2 { margin: 0; } #steps p { margin: .5rem 0; }
+#steps img { border-radius: .75rem; } #qr { background: #fff; image-rendering: pixelated; justify-self: center; }
+[hidden] { display: none !important; }

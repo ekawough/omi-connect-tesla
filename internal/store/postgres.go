@@ -217,3 +217,9 @@ func (p *Postgres) Secret(ctx context.Context, name string, create func() (strin
 	}
 	return read() // another copy may have saved first, and its value wins
 }
+
+func (p *Postgres) SetSecret(ctx context.Context, name, value string) error {
+	_, err := p.db.Exec(ctx, `insert into tesla_connect.secrets (name, value) values ($1, $2)
+		on conflict (name) do update set value = excluded.value`, name, p.seal("secret:"+name, value))
+	return err
+}

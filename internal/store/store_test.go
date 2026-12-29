@@ -61,6 +61,12 @@ func check(t *testing.T, s Store) {
 			t.Fatalf("secret: %q, %v", got, err)
 		}
 	}
+	if err := s.SetSecret(ctx, "k", "third"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.Secret(ctx, "k", nil); got != "third" || err != nil {
+		t.Fatalf("replaced secret: %q, %v", got, err)
+	}
 	if _, err := s.Get(ctx, "nobody"); !errors.Is(err, ErrNone) {
 		t.Fatalf("missing account: %v", err)
 	}

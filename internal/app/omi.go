@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -106,7 +105,7 @@ func readSegments(b []byte) ([]segment, error) {
 // stranger who learned a user's Omi id could unlock their car.
 func (a *App) fromOmi(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if a.cfg.OmiKey == "" || subtle.ConstantTimeCompare([]byte(r.URL.Query().Get("key")), []byte(a.cfg.OmiKey)) != 1 {
+		if !a.rightKey(r.URL.Query().Get("key")) {
 			reply(w, http.StatusUnauthorized, map[string]string{"error": "wrong or missing key"})
 			return
 		}
@@ -203,16 +202,17 @@ func (a *App) notify(uid, text string) {
 }
 
 func (a *App) sendNotification(uid, text string) error {
-	if a.cfg.OmiAppID == "" || a.cfg.OmiAppSecret == "" {
-		return errors.New("OMI_APP_ID and OMI_APP_SECRET are not set")
+	id, key := a.omiApp()
+	if id == "" {
+		return errors.New("the Omi app is not set up yet: open /setup")
 	}
-	u := a.cfg.OmiAPI + "/v2/integrations/" + url.PathEscape(a.cfg.OmiAppID) + "/notification?" +
+	u := a.cfg.OmiAPI + "/v2/integrations/" + url.PathEscape(id) + "/notification?" +
 		url.Values{"uid": {uid}, "message": {text}}.Encode()
 	req, err := http.NewRequest(http.MethodPost, u, nil)
 	if err != nil {
 		return errors.New("bad Omi address")
 	}
-	req.Header.Set("Authorization", "Bearer "+a.cfg.OmiAppSecret)
+	req.Header.Set("Authorization", "Bearer "+key)
 	res, err := a.http.Do(req)
 	if err != nil {
 		var ue *url.Error

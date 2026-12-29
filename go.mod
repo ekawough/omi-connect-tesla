@@ -6,6 +6,7 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/teslamotors/vehicle-command v0.4.1
 	google.golang.org/protobuf v1.34.2
+	rsc.io/qr v0.2.0
 )
 
 require (

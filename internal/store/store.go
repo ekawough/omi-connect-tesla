@@ -57,6 +57,7 @@ type Store interface {
 	Entries(ctx context.Context, uid string, n int) ([]Entry, error)
 	// Secret returns a value the server made for itself, making it the first time.
 	Secret(ctx context.Context, name string, create func() (string, error)) (string, error)
+	SetSecret(ctx context.Context, name, value string) error
 	Ping(ctx context.Context) error
 }
 
@@ -187,4 +188,11 @@ func (m *Memory) Secret(_ context.Context, name string, create func() (string, e
 		m.secrets[name] = s
 	}
 	return s, err
+}
+
+func (m *Memory) SetSecret(_ context.Context, name, value string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.secrets[name] = value
+	return nil
 }

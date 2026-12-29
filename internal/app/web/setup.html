@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Set up in Omi</title>
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="narrow">
+<main>
+  <p class="brand">Tesla Connect for Omi</p>
+  <h1>Set up in Omi</h1>
+
+  <form id="unlock">
+    <p class="lead">Paste the setup key. In Railway it is the variable called OMI_WEBHOOK_KEY.</p>
+    <label for="key">Setup key</label>
+    <input id="key" type="password" autocomplete="off" required>
+    <button class="button primary">Continue</button>
+  </form>
+
+  <div id="steps" hidden>
+    <section id="scan" class="notice">
+      <h2>Continue on your phone</h2>
+      <p>Point your phone's camera at this. It opens this same page there, already unlocked. Don't share it.</p>
+      <img id="qr" alt="Code that opens this page on your phone" width="240" height="240">
+    </section>
+
+    <h2>1. Make the app</h2>
+    <p>In the Omi app, open Explore, then Create an App. Come back here for each field.</p>
+    <p><img src="/static/icon.png" alt="App icon" width="96" height="96" class="appicon"><br>
+      App icon: press and hold it to save it to your photos.</p>
+    <div class="field"><b>App name</b><code id="f-name">Tesla Connect</code><button class="button" data-copy="f-name">Copy</button></div>
+    <div class="field"><b>Description</b><code id="f-about">Say it to your Omi and your Tesla does it. Lock, unlock, warm up the car, open the trunk and more.</code><button class="button" data-copy="f-about">Copy</button></div>
+    <p>Category: Utilities. Leave it free, and leave Make Public off.</p>
+    <p>Capability: External Integration. Trigger event: Transcript Processed.</p>
+    <div class="field"><b>Webhook URL</b><code id="f-webhook"></code><button class="button" data-copy="f-webhook">Copy</button></div>
+    <div class="field"><b>App Home URL</b><code id="f-home"></code><button class="button" data-copy="f-home">Copy</button></div>
+    <div class="field"><b>Chat Tools Manifest URL</b><code id="f-tools"></code><button class="button" data-copy="f-tools">Copy</button></div>
+    <p>Leave Setup Completed URL and Auth URL empty. Then tap Submit App.</p>
+
+    <h2>2. Bring back two values</h2>
+    <p>Open the app you just made and tap edit. Copy the App ID. Under API Keys, tap Create Key and copy it. Omi shows the key only once.</p>
+    <form id="save">
+      <label for="appid">App ID</label>
+      <input id="appid" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <label for="appkey">API key</label>
+      <input id="appkey" type="password" autocomplete="off" required>
+      <button class="button primary">Save</button>
+    </form>
+
+    <h2>3. Turn it on</h2>
+    <p>Install the app in Omi and open it. It sends you a code, then takes you to Tesla to sign in.</p>
+  </div>
+  <p class="message" id="msg" role="status"></p>
+</main>
+<script src="/static/setup.js"></script>
+</body>
+</html>

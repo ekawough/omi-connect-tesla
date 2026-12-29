@@ -40,11 +40,14 @@ func (a *App) Handler() http.Handler {
 	// Pages.
 	m.HandleFunc("GET /{$}", a.home)
 	m.HandleFunc("GET /demo", a.startDemo)
+	m.HandleFunc("GET /setup", a.setupPage)
 	m.HandleFunc("GET /connect", a.signedIn(a.connect))
 	static, _ := fs.Sub(files, "web/static")
 	m.Handle("GET /static/", http.StripPrefix("/static/", cacheFor(time.Hour, http.FileServerFS(static))))
 
 	// Called by our pages.
+	m.HandleFunc("POST /api/setup/open", a.setupOpen)
+	m.HandleFunc("POST /api/setup/save", a.setupSave)
 	m.HandleFunc("POST /api/code", a.sendCode)
 	m.HandleFunc("POST /api/login", a.login)
 	m.HandleFunc("GET /api/state", a.signedIn(a.state))
@@ -440,7 +443,8 @@ func (a *App) publicKey(w http.ResponseWriter, _ *http.Request) {
 func (a *App) health(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
-	out := map[string]any{"ok": true, "tesla": a.fleet != nil, "omi": a.cfg.OmiAppID != "" && a.cfg.OmiAppSecret != ""}
+	id, _ := a.omiApp()
+	out := map[string]any{"ok": true, "tesla": a.fleet != nil, "omi": id != ""}
 	code := http.StatusOK
 	if err := a.db.Ping(ctx); err != nil {
 		out["ok"], code = false, http.StatusServiceUnavailable

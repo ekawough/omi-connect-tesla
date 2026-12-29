@@ -134,6 +134,9 @@ func serve() error {
 	}
 
 	a := app.New(cfg, db, fleet, tesla.NewSim(350*time.Millisecond, 4*time.Second), oauth)
+	if err := a.LoadOmiApp(ctx); err != nil {
+		return err
+	}
 	go a.KeepSignedIn(ctx)
 
 	srv := &http.Server{Addr: ":" + port, Handler: a.Handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: 2 * time.Minute}
