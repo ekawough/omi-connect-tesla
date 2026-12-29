@@ -21,6 +21,19 @@ create table if not exists tesla_connect.accounts (
 
 -- When the person chose how careful to be about voices. Empty until they do.
 alter table tesla_connect.accounts add column if not exists voice_chosen_at timestamptz;
+-- Proof that the person agreed to the privacy policy: when, and which version.
+alter table tesla_connect.accounts add column if not exists privacy_agreed_at timestamptz;
+alter table tesla_connect.accounts add column if not exists privacy_version text not null default '';
+
+-- The lasting record of who agreed to which policy and when. Rows are only ever
+-- added, and they stay when the account is deleted.
+create table if not exists tesla_connect.consents (
+  id      bigint generated always as identity primary key,
+  uid     text not null,
+  version text not null,
+  at      timestamptz not null default now()
+);
+alter table tesla_connect.consents enable row level security;
 
 create table if not exists tesla_connect.commands (
   id     bigint generated always as identity primary key,

@@ -206,7 +206,11 @@ func (a *App) connect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	state := random()
-	a.setCookie(w, stateCookie, user(r)+"|"+state, 15*time.Minute)
+	agree := ""
+	if r.URL.Query().Get("agree") == "1" {
+		agree = "|agree"
+	}
+	a.setCookie(w, stateCookie, user(r)+"|"+state+agree, 15*time.Minute)
 	http.Redirect(w, r, a.oauth.AuthorizeURL(state), http.StatusSeeOther)
 }
 
@@ -218,6 +222,7 @@ func (a *App) teslaCallback(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	uid, session := a.cookie(r, stateCookie), a.cookie(r, sessionCookie)
 	want, state, _ := strings.Cut(uid, "|")
+	state, _, agreed := strings.Cut(state, "|")
 	a.setCookie(w, stateCookie, "", 0)
 	if a.oauth == nil || a.fleet == nil || state == "" || q.Get("state") != state || want != session {
 		a.problem(w, http.StatusBadRequest, "This Tesla sign in link is old or was opened in a different browser. Please start again.")
@@ -227,7 +232,7 @@ func (a *App) teslaCallback(w http.ResponseWriter, r *http.Request) {
 		a.problem(w, http.StatusBadRequest, "Tesla did not finish the sign in, so nothing was connected.")
 		return
 	}
-	acct, err := a.link(r.Context(), session, q.Get("code"))
+	acct, err := a.link(r.Context(), session, q.Get("code"), agreed)
 	if err != nil {
 		slog.Error("connecting", "user", who(session), "err", err)
 		text := "Tesla did not finish the sign in. Please try again."
@@ -245,11 +250,18 @@ func (a *App) teslaCallback(w http.ResponseWriter, r *http.Request) {
 
 var errNoCars = errors.New("no cars on the account")
 
-func (a *App) link(ctx context.Context, uid, code string) (store.Account, error) {
+// PrivacyVersion is the date of the privacy policy people agree to. Change it
+// with the policy, and everyone is asked again.
+const PrivacyVersion = "2026-12-28"
+
+// link saves a Tesla sign in. agreed says they ticked the privacy box just now.
+func (a *App) link(ctx context.Context, uid, code string, agreed bool) (store.Account, error) {
 	acct := store.Account{UID: uid, OwnerVoice: true}
 	if old, err := a.db.Get(ctx, uid); err == nil {
 		acct.OwnerVoice, acct.VoiceChosen, acct.VIN = old.OwnerVoice, old.VoiceChosen, old.VIN
+		acct.PrivacyAgreed, acct.PrivacyVersion = old.PrivacyAgreed, old.PrivacyVersion
 	}
+
 	var err error
 	if acct.Tokens, err = a.oauth.Exchange(ctx, code); err != nil {
 		return acct, err
@@ -274,6 +286,12 @@ func (a *App) link(ctx context.Context, uid, code string) (store.Account, error)
 	if err := a.db.Save(ctx, acct); err != nil {
 		return acct, err
 	}
+	if agreed {
+		if err := a.db.SetPrivacy(ctx, uid, PrivacyVersion); err != nil {
+			return acct, err
+		}
+		acct.PrivacyAgreed, acct.PrivacyVersion = time.Now(), PrivacyVersion
+	}
 	a.remember(acct)
 	a.claimOwner(ctx, uid)
 	return acct, nil
@@ -296,6 +314,7 @@ func (a *App) state(w http.ResponseWriter, r *http.Request) {
 		Cars       []car         `json:"cars"`
 		OwnerVoice bool          `json:"owner_voice"`
 		Chosen     bool          `json:"voice_chosen"`
+		Privacy    bool          `json:"privacy_agreed"`
 		PairURL    string        `json:"pair_url,omitempty"`
 		KeyUnknown bool          `json:"key_unknown,omitempty"` // Tesla did not say if the car approved us
 		History    []store.Entry `json:"history"`
@@ -315,6 +334,7 @@ func (a *App) state(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out.Connected, out.SignedOut, out.Demo, out.CarName, out.OwnerVoice, out.Chosen = true, acct.SignedOut, acct.Demo, acct.CarName, acct.OwnerVoice, !acct.VoiceChosen.IsZero()
+	out.Privacy = acct.Demo || acct.PrivacyVersion == PrivacyVersion
 	for i, v := range acct.Vehicles {
 		out.Cars = append(out.Cars, car{v.Name, i, v.VIN == acct.VIN})
 	}
@@ -378,6 +398,7 @@ func (a *App) say(w http.ResponseWriter, r *http.Request) {
 func (a *App) settings(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		OwnerVoice *bool `json:"owner_voice"`
+		Privacy    bool  `json:"privacy"`
 		Car        *int  `json:"car"`
 	}
 	uid := user(r)
@@ -386,7 +407,10 @@ func (a *App) settings(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "That setting could not be saved.")
 		return
 	}
-	if in.OwnerVoice != nil {
+	if in.Privacy {
+		err = a.store(uid).SetPrivacy(r.Context(), uid, PrivacyVersion)
+	}
+	if err == nil && in.OwnerVoice != nil {
 		err = a.store(uid).SetOwnerVoice(r.Context(), uid, *in.OwnerVoice)
 	}
 	if err == nil && in.Car != nil {

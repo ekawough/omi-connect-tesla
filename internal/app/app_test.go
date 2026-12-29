@@ -406,6 +406,10 @@ func TestSignInAndConnect(t *testing.T) {
 	}
 	r.want("car", a.CarName, "Blue")
 	r.want("careful by default", a.OwnerVoice, true)
+	r.want("privacy version on record", a.PrivacyVersion, PrivacyVersion)
+	if a.PrivacyAgreed.IsZero() {
+		t.Error("no time on the privacy record")
+	}
 
 	if code, _ := post(t, c, r.srv.URL+"/api/settings", `{"car":1}`); code != 200 {
 		t.Error("changing car", code)
@@ -454,7 +458,7 @@ func TestOnlyTheOwnerGetsTheCarScreen(t *testing.T) {
 	if !strings.Contains(page(g), "connect.js") {
 		t.Error("a new person did not get the connect page")
 	}
-	if _, err := r.app.link(ctx, "guest", "code"); err != nil {
+	if _, err := r.app.link(ctx, "guest", "code", true); err != nil {
 		t.Fatal(err)
 	}
 	if b := page(g); !strings.Contains(b, "connect.js") || strings.Contains(b, "app.js") {
@@ -472,7 +476,7 @@ func TestOnlyTheOwnerGetsTheCarScreen(t *testing.T) {
 	if a, _ := r.db.Get(ctx, "guest"); a.OwnerVoice || a.VoiceChosen.IsZero() {
 		t.Error("the choice was not recorded")
 	}
-	if a, err := r.app.link(ctx, "guest", "code"); err != nil || a.OwnerVoice || a.VoiceChosen.IsZero() {
+	if a, err := r.app.link(ctx, "guest", "code", false); err != nil || a.OwnerVoice || a.VoiceChosen.IsZero() {
 		t.Error("signing in again lost the choice")
 	}
 	r.fleet.paired = false

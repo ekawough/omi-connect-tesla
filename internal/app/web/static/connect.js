@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const steps = ["signin", "approve", "again", "choose", "done"];
+const steps = ["signin", "approve", "again", "policy", "choose", "done"];
 let step = "";
 let newest = null; // time of the newest command when the page opened
 
@@ -21,7 +21,7 @@ function say(text, kind) {
 function show(name) {
   step = name;
   steps.forEach((s) => { $(s).hidden = s !== name; });
-  $("settings").hidden = name === "signin" || name === "choose";
+  $("settings").hidden = name === "signin" || name === "choose" || name === "policy";
 }
 
 // load asks our server where this person is. With check it also asks Tesla if
@@ -39,7 +39,7 @@ async function load(check) {
   if (s.signed_out) return show("again");
   if (check) {
     if (s.pair_url) $("pairlink").href = s.pair_url;
-    show(s.pair_url ? "approve" : s.voice_chosen ? "done" : "choose");
+    show(s.pair_url ? "approve" : !s.privacy_agreed ? "policy" : s.voice_chosen ? "done" : "choose");
     if (s.key_unknown) say("We could not ask Tesla if your car approved this. If a command fails, open this page again.");
   }
   const last = s.history[0];
@@ -63,6 +63,8 @@ $("recheck").onclick = async () => {
 const choose = (strict) => api("/api/settings", { owner_voice: strict }).then(() => load(true)).catch(retry);
 $("privacy").onchange = (e) => { $("tesla").disabled = !e.target.checked; };
 $("tesla").onclick = () => { location.href = "/connect?agree=1"; };
+$("privacy2").onchange = (e) => { $("agreed").disabled = !e.target.checked; };
+$("agreed").onclick = () => api("/api/settings", { privacy: true }).then(() => load(true)).catch(retry);
 $("agree").onchange = (e) => { $("quick").disabled = !e.target.checked; };
 $("quick").onclick = () => choose(false);
 $("strict").onclick = () => choose(true);

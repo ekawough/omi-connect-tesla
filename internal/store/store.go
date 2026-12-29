@@ -26,8 +26,12 @@ type Account struct {
 	// until the owner has read the risk and turned it off.
 	OwnerVoice  bool
 	VoiceChosen time.Time // when they chose, or zero
-	SignedOut   bool      // Tesla no longer accepts our sign in; the owner must redo it
-	Demo        bool      // uses the simulated car
+	// PrivacyAgreed and PrivacyVersion are the record that they ticked the
+	// privacy policy box: when, and which version of the policy.
+	PrivacyAgreed  time.Time
+	PrivacyVersion string
+	SignedOut      bool // Tesla no longer accepts our sign in; the owner must redo it
+	Demo           bool // uses the simulated car
 }
 
 // Entry is one line of history. What the person said is never stored.
@@ -48,6 +52,8 @@ type Store interface {
 	// SetCar and SetOwnerVoice change one setting and leave the tokens alone.
 	SetCar(ctx context.Context, uid, vin, name string) error
 	SetOwnerVoice(ctx context.Context, uid string, on bool) error
+	// SetPrivacy records that they agreed to this version of the policy now.
+	SetPrivacy(ctx context.Context, uid, version string) error
 	Delete(ctx context.Context, uid string) error
 	// Refresh replaces the tokens while holding a lock on the account. Tesla's
 	// refresh tokens work once, so two refreshes must never run side by side. If
@@ -115,6 +121,10 @@ func (m *Memory) SetCar(_ context.Context, uid, vin, name string) error {
 
 func (m *Memory) SetOwnerVoice(_ context.Context, uid string, on bool) error {
 	return m.change(uid, func(a *Account) { a.OwnerVoice, a.VoiceChosen = on, time.Now() })
+}
+
+func (m *Memory) SetPrivacy(_ context.Context, uid, version string) error {
+	return m.change(uid, func(a *Account) { a.PrivacyAgreed, a.PrivacyVersion = time.Now(), version })
 }
 
 func (m *Memory) Delete(_ context.Context, uid string) error {
