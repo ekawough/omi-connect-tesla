@@ -24,6 +24,7 @@ alter table tesla_connect.accounts add column if not exists voice_chosen_at time
 -- Proof that the person agreed to the privacy policy: when, and which version.
 alter table tesla_connect.accounts add column if not exists privacy_agreed_at timestamptz;
 alter table tesla_connect.accounts add column if not exists privacy_version text not null default '';
+alter table tesla_connect.accounts add column if not exists risk_agreed_at timestamptz;
 
 -- The lasting record of who agreed to which policy and when. Rows are only ever
 -- added, and they stay when the account is deleted.
