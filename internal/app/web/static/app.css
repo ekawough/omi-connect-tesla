@@ -89,3 +89,4 @@ details { margin: 1rem 0; } summary { cursor: pointer; font-weight: 600; padding
 .wide { display: flex; width: 100%; margin-top: .75rem; }
 .says { list-style: none; padding: 0; } .says li { padding: .7rem 0; border-top: 1px solid var(--line); font-size: 1.1rem; }
 .heard { margin-top: 1rem; font-weight: 600; } #settings { margin-top: 2.5rem; } #settings .danger { margin-top: 1.25rem; }
+.notice h2 { margin: 0; }

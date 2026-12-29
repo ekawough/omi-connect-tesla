@@ -32,6 +32,19 @@
     <a class="button primary wide" href="/connect">Sign in to Tesla</a>
   </section>
 
+  <section id="choose" hidden>
+    <h1>How should it unlock?</h1>
+    <p class="lead">Omi needs about 5 seconds of talking to be sure it’s you. A quick “Hey Tesla, unlock the car” is often shorter than that.</p>
+    <div class="notice">
+      <h2>Quick unlock</h2>
+      <p>Works right away. The risk: someone near your Omi, or a TV, could unlock your car or open its trunk, frunk or windows. Omi still blocks a voice it knows isn’t yours, and starting the car always needs your voice.</p>
+      <label class="switch"><input type="checkbox" id="agree"><span>I understand the risk and accept it for my car.</span></label>
+      <button class="button primary" id="quick" disabled>Use quick unlock</button>
+    </div>
+    <button class="button wide" id="strict">Only when Omi is sure it’s me</button>
+    <p class="fine">You choose once. You can change it here any time.</p>
+  </section>
+
   <section id="done" hidden>
     <h1>You’re connected</h1>
     <p class="lead"><span id="name"></span> is ready. You can close this page. From now on, just talk to your Omi.</p>
@@ -45,7 +58,7 @@
 
   <section id="settings" hidden>
     <h2>Settings</h2>
-    <label class="switch"><input type="checkbox" id="owner"><span>Don’t open for other people<small>If Omi hears it was someone else, the car stays closed. Works best once Omi knows your voice: in Omi, open Settings, Profile, Speech Profile.</small></span></label>
+    <label class="switch"><input type="checkbox" id="owner"><span>Only open when Omi is sure it’s me<small>Off means quick unlock: easier, but someone near your Omi, or a TV, could open your car. Starting the car always needs your voice.</small></span></label>
     <label class="pick" id="carpick" hidden>Car <select id="cars"></select></label>
     <button class="button danger wide" id="disconnect">Disconnect and delete my data</button>
   </section>

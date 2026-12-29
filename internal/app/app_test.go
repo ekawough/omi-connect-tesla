@@ -174,24 +174,31 @@ func TestCommandAfterAPause(t *testing.T) {
 	r.want("calls", r.sent(), []string{"actuate_trunk"})
 }
 
-func TestOnlyTheOwnerOpensTheCar(t *testing.T) {
+func TestWhoseVoiceOpensTheCar(t *testing.T) {
 	r := newRig(t)
 	r.connect()
-	for v, line := range map[string]string{"not_user": "Hey Tesla, unlock the car", "no_match": "Hey Tesla, pop the trunk"} {
-		if got := r.omiVoice(v, line, false, v); !strings.Contains(got, "someone else") {
-			t.Errorf("%s: %q", v, got)
+	try := func(id, line, voice string) string { return r.omiVoice(id, "Hey Tesla, "+line, false, voice) }
+	has := func(what, got, want string) {
+		t.Helper()
+		if !strings.Contains(got, want) {
+			t.Errorf("%s: %q", what, got)
 		}
 	}
-	if got := r.omi("s0", "Hey Tesla, start the car", false); !strings.Contains(got, "not sure it was you") {
-		t.Errorf("start: %q", got)
-	}
+	has("strict, not sure", try("a", "unlock the car", "unknown"), "choose quick unlock")
+	has("strict, older Omi", try("b", "pop the trunk", ""), "choose quick unlock")
+	has("strict, someone else", try("c", "pop the frunk", "no_match"), "someone else")
 	r.want("nothing sent", len(r.sent()), 0)
-	r.want("lock is fine for anyone", r.omi("s2", "Hey Tesla, lock the car", false), "Your car is locked.")
-	r.want("too short to tell", r.omiVoice("s4", "Hey Tesla, vent the windows", false, "unknown"), "The windows are vented.")
-	r.want("calls", r.sent(), []string{"door_lock", "window_control"})
+	r.want("lock is fine for anyone", try("d", "lock the car", "no_match"), "Your car is locked.")
+
 	_ = r.db.SetOwnerVoice(context.Background(), owner, false)
 	r.app.forget(owner)
-	r.want("switched off", r.omi("s3", "Hey Tesla, pop the frunk", false), "The frunk is open.")
+	has("quick, someone else", try("e", "close the windows", "not_user"), "")
+	has("quick, someone else", try("f", "vent the windows", "not_user"), "someone else")
+	has("quick, start", try("g", "start the car", "unknown"), "was not started")
+	sent := len(r.sent())
+	r.app.ear = newEar() // forget the earlier tries
+	r.want("quick, not sure", try("h", "unlock the car", "unknown"), "Your car is unlocked.")
+	r.want("one more call", len(r.sent()), sent+1)
 }
 
 func TestUnclearAnswers(t *testing.T) {
@@ -459,6 +466,12 @@ func TestOnlyTheOwnerGetsTheCarScreen(t *testing.T) {
 	r.want("calls to the car", len(r.sent()), 0)
 	if code, _ := post(t, g, r.srv.URL+"/api/settings", `{"owner_voice":false}`); code != 200 {
 		t.Error("settings", code)
+	}
+	if a, _ := r.db.Get(ctx, "guest"); a.OwnerVoice || a.VoiceChosen.IsZero() {
+		t.Error("the choice was not recorded")
+	}
+	if a, err := r.app.link(ctx, "guest", "code"); err != nil || a.OwnerVoice || a.VoiceChosen.IsZero() {
+		t.Error("signing in again lost the choice")
 	}
 	r.fleet.paired = false
 	res, _ := g.Get(r.srv.URL + "/api/state?key=1")

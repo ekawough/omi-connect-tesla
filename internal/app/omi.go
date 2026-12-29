@@ -193,16 +193,15 @@ func (a *App) mayOpen(ctx context.Context, uid string, o order) (bool, string) {
 	if err != nil {
 		return true, "" // Run will explain what is wrong
 	}
-	if !acct.OwnerVoice {
-		return true, ""
-	}
-	slog.Info("voice not matched to the owner", "user", who(uid), "action", o.Name, "voice", o.voice)
+	slog.Info("voice not matched to the owner", "user", who(uid), "action", o.Name, "voice", o.voice, "strict", acct.OwnerVoice)
 	switch {
 	case o.voice == "not_user" || o.voice == "no_match":
 		return false, "That sounded like someone else, so the car stays closed. If it was you, teach Omi your voice in Settings, Profile, Speech Profile"
 	case o.Name == "remote_start":
 		// This lets someone drive away, so a guess is not good enough.
-		return false, "Omi was not sure it was you, so the car was not started. Teach Omi your voice in Settings, Profile, Speech Profile, then try again"
+		return false, "Omi was not sure it was you, so the car was not started. Talk to Omi for a few seconds, then try again"
+	case acct.OwnerVoice:
+		return false, "Omi was not sure it was you, so the car stays closed. Talk to Omi for a few seconds, then try again. Or open Tesla Connect in Omi and choose quick unlock"
 	}
 	return true, ""
 }

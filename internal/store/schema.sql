@@ -19,6 +19,9 @@ create table if not exists tesla_connect.accounts (
   updated_at    timestamptz not null default now()
 );
 
+-- When the person chose how careful to be about voices. Empty until they do.
+alter table tesla_connect.accounts add column if not exists voice_chosen_at timestamptz;
+
 create table if not exists tesla_connect.commands (
   id     bigint generated always as identity primary key,
   uid    text not null references tesla_connect.accounts(uid) on delete cascade,

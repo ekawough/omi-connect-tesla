@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const steps = ["signin", "approve", "again", "done"];
+const steps = ["signin", "approve", "again", "choose", "done"];
 let step = "";
 let newest = null; // time of the newest command when the page opened
 
@@ -21,7 +21,7 @@ function say(text, kind) {
 function show(name) {
   step = name;
   steps.forEach((s) => { $(s).hidden = s !== name; });
-  $("settings").hidden = name === "signin";
+  $("settings").hidden = name === "signin" || name === "choose";
 }
 
 // load asks our server where this person is. With check it also asks Tesla if
@@ -39,7 +39,7 @@ async function load(check) {
   if (s.signed_out) return show("again");
   if (check) {
     if (s.pair_url) $("pairlink").href = s.pair_url;
-    show(s.pair_url ? "approve" : "done");
+    show(s.pair_url ? "approve" : s.voice_chosen ? "done" : "choose");
     if (s.key_unknown) say("We could not ask Tesla if your car approved this. If a command fails, open this page again.");
   }
   const last = s.history[0];
@@ -60,6 +60,10 @@ $("recheck").onclick = async () => {
     say(step === "approve" ? "Your car has not approved it yet. It can take a minute." : "", "");
   } catch (e) { retry(e); }
 };
+const choose = (strict) => api("/api/settings", { owner_voice: strict }).then(() => load(true)).catch(retry);
+$("agree").onchange = (e) => { $("quick").disabled = !e.target.checked; };
+$("quick").onclick = () => choose(false);
+$("strict").onclick = () => choose(true);
 $("trydemo").onclick = () => api("/api/demo-car", {}).then(() => location.reload(), retry);
 $("owner").onchange = (e) => api("/api/settings", { owner_voice: e.target.checked }).then(() => say("Saved", "good"), (err) => { e.target.checked = !e.target.checked; retry(err); });
 $("cars").onchange = (e) => api("/api/settings", { car: Number(e.target.value) }).then(() => location.reload(), retry);

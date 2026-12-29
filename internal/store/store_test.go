@@ -84,7 +84,7 @@ func check(t *testing.T, s Store) {
 	must(s.SetOwnerVoice(ctx, "u", false))
 	got, err := s.Get(ctx, "u")
 	must(err)
-	if got.VIN != "v2" || got.OwnerVoice || got.Tokens.Access != "a1" || got.Tokens.Refresh != "r1" || !got.Tokens.Expires.Equal(soon) || len(got.Vehicles) != 2 {
+	if got.VIN != "v2" || got.OwnerVoice || time.Since(got.VoiceChosen) > time.Minute || got.Tokens.Access != "a1" || got.Tokens.Refresh != "r1" || !got.Tokens.Expires.Equal(soon) || len(got.Vehicles) != 2 {
 		t.Fatalf("round trip: %+v", got)
 	}
 	if l, err := s.Expiring(ctx, time.Now().Add(time.Hour)); err != nil || len(l) != 1 {

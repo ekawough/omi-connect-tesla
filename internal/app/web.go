@@ -240,7 +240,7 @@ var errNoCars = errors.New("no cars on the account")
 func (a *App) link(ctx context.Context, uid, code string) (store.Account, error) {
 	acct := store.Account{UID: uid, OwnerVoice: true}
 	if old, err := a.db.Get(ctx, uid); err == nil {
-		acct.OwnerVoice, acct.VIN = old.OwnerVoice, old.VIN
+		acct.OwnerVoice, acct.VoiceChosen, acct.VIN = old.OwnerVoice, old.VoiceChosen, old.VIN
 	}
 	var err error
 	if acct.Tokens, err = a.oauth.Exchange(ctx, code); err != nil {
@@ -287,6 +287,7 @@ func (a *App) state(w http.ResponseWriter, r *http.Request) {
 		CarName    string        `json:"car_name"`
 		Cars       []car         `json:"cars"`
 		OwnerVoice bool          `json:"owner_voice"`
+		Chosen     bool          `json:"voice_chosen"`
 		PairURL    string        `json:"pair_url,omitempty"`
 		KeyUnknown bool          `json:"key_unknown,omitempty"` // Tesla did not say if the car approved us
 		History    []store.Entry `json:"history"`
@@ -305,7 +306,7 @@ func (a *App) state(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusServiceUnavailable, "We could not load your account. Please try again.")
 		return
 	}
-	out.Connected, out.SignedOut, out.Demo, out.CarName, out.OwnerVoice = true, acct.SignedOut, acct.Demo, acct.CarName, acct.OwnerVoice
+	out.Connected, out.SignedOut, out.Demo, out.CarName, out.OwnerVoice, out.Chosen = true, acct.SignedOut, acct.Demo, acct.CarName, acct.OwnerVoice, !acct.VoiceChosen.IsZero()
 	for i, v := range acct.Vehicles {
 		out.Cars = append(out.Cars, car{v.Name, i, v.VIN == acct.VIN})
 	}

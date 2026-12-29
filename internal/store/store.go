@@ -22,10 +22,12 @@ type Account struct {
 	Vehicles []tesla.Vehicle
 	Host     string // regional Fleet API server
 	Tokens   tesla.Tokens
-	// OwnerVoice refuses unlock, trunk, windows and start to other people's voices.
-	OwnerVoice bool
-	SignedOut  bool // Tesla no longer accepts our sign in; the owner must redo it
-	Demo       bool // uses the simulated car
+	// OwnerVoice opens the car only when Omi is sure the owner spoke. It is on
+	// until the owner has read the risk and turned it off.
+	OwnerVoice  bool
+	VoiceChosen time.Time // when they chose, or zero
+	SignedOut   bool      // Tesla no longer accepts our sign in; the owner must redo it
+	Demo        bool      // uses the simulated car
 }
 
 // Entry is one line of history. What the person said is never stored.
@@ -112,7 +114,7 @@ func (m *Memory) SetCar(_ context.Context, uid, vin, name string) error {
 }
 
 func (m *Memory) SetOwnerVoice(_ context.Context, uid string, on bool) error {
-	return m.change(uid, func(a *Account) { a.OwnerVoice = on })
+	return m.change(uid, func(a *Account) { a.OwnerVoice, a.VoiceChosen = on, time.Now() })
 }
 
 func (m *Memory) Delete(_ context.Context, uid string) error {
