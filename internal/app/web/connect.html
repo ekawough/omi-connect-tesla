@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Tesla Connect for Omi</title>
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="narrow">
+<main>
+  <p class="brand">Tesla Connect for Omi</p>
+
+  <section id="signin" hidden>
+    <h1>Connect your Tesla</h1>
+    <p class="lead">You do this once: agree to the policy, choose how it unlocks, then sign in on Tesla’s own page. We never see your password.</p>
+    <label class="switch"><input type="checkbox" id="privacy"><span>I have read and agree to the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+    <button class="button primary wide" id="tesla" disabled>Continue</button>
+    <button class="button quiet wide" id="trydemo">No Tesla? Use a pretend car</button>
+  </section>
+
+  <section id="approve" hidden>
+    <h1>Now let it reach your car</h1>
+    <p class="lead">Tesla asks you to approve this in the Tesla app. Then come back here.</p>
+    <a class="button primary wide" id="pairlink">Approve in the Tesla app</a>
+    <button class="button quiet wide" id="recheck">I approved it</button>
+  </section>
+
+  <section id="again" hidden>
+    <h1>Sign in to Tesla again</h1>
+    <p class="lead">Your Tesla sign in has expired, so commands are off until you do.</p>
+    <a class="button primary wide" href="/connect">Sign in to Tesla</a>
+  </section>
+
+  <section id="policy" hidden>
+    <h1>One thing first</h1>
+    <p class="lead">Please read how Tesla Connect handles your data. You only do this once.</p>
+    <label class="switch"><input type="checkbox" id="privacy2"><span>I have read and agree to the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+    <button class="button primary wide" id="agreed" disabled>Continue</button>
+  </section>
+
+  <section id="choose" hidden>
+    <h1>How should it unlock?</h1>
+    <p class="lead">Omi needs about 5 seconds of talking to be sure it’s you. A quick “Hey Tesla, unlock the car” is often shorter than that.</p>
+    <div class="notice">
+      <h2>Quick unlock</h2>
+      <p>Works right away. The risk: someone near your Omi, or a TV, could unlock your car or open its trunk, frunk or windows. Omi still blocks a voice it knows isn’t yours, and starting the car always needs your voice.</p>
+      <label class="switch"><input type="checkbox" id="agree"><span>I understand the risk and accept it for my car.</span></label>
+      <button class="button primary" id="quick" disabled>Use quick unlock</button>
+    </div>
+    <button class="button wide" id="strict">Only when Omi is sure it’s me</button>
+    <p class="fine">You choose once. You can change it here any time.</p>
+  </section>
+
+  <section id="done" hidden>
+    <h1>You’re connected</h1>
+    <p class="lead"><span id="name"></span> is ready. You can close this page. From now on, just talk to your Omi.</p>
+    <ul class="says">
+      <li>“Hey Tesla, lock the car”</li>
+      <li>“Hey Tesla, warm up the car”</li>
+      <li>“Hey Tesla, how much battery is left?”</li>
+    </ul>
+    <p class="heard" id="heard" hidden></p>
+  </section>
+
+  <section id="settings" hidden>
+    <h2>Settings</h2>
+    <label class="switch"><input type="checkbox" id="owner"><span>Only open when Omi is sure it’s me<small>Off means quick unlock: easier, but someone near your Omi, or a TV, could open your car. Starting the car always needs your voice.</small></span></label>
+    <label class="pick" id="carpick" hidden>Car <select id="cars"></select></label>
+    <button class="button danger wide" id="disconnect">Disconnect and delete my data</button>
+  </section>
+
+  <p class="message" id="msg" role="status"></p>
+  <p class="fine">Tesla Connect is an independent app. It is not made by Tesla. <a href="/privacy">Privacy Policy</a></p>
+</main>
+<script src="/static/connect.js"></script>
+</body>
+</html>
