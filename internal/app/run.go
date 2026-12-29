@@ -112,6 +112,12 @@ func (a *App) run(ctx context.Context, uid string, act voice.Action, waking func
 		params = map[string]any{"percent": float64(act.Value)}
 	}
 	j := job{a: a, car: car, auth: auth, uid: uid, vin: acct.VIN, repeats: cmd.Repeats, waking: waking}
+	if act.Name == "seat_heat_on" {
+		// The car refuses seat heating while the climate is off.
+		if err = j.do(ctx, "auto_conditioning_start", nil); err != nil {
+			return Result{Woke: j.woke}, err
+		}
+	}
 	err = j.do(ctx, cmd.Tesla, params)
 	if err == nil && act.Name == "set_temp" {
 		// Setting a number does not turn the climate on, but people expect it to.
