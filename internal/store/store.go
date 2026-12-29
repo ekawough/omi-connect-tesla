@@ -30,8 +30,9 @@ type Account struct {
 	// privacy policy box: when, and which version of the policy.
 	PrivacyAgreed  time.Time
 	PrivacyVersion string
-	SignedOut      bool // Tesla no longer accepts our sign in; the owner must redo it
-	Demo           bool // uses the simulated car
+	RiskAgreed     time.Time // when they accepted the quick unlock risk, or zero
+	SignedOut      bool      // Tesla no longer accepts our sign in; the owner must redo it
+	Demo           bool      // uses the simulated car
 }
 
 // Entry is one line of history. What the person said is never stored.
@@ -120,7 +121,12 @@ func (m *Memory) SetCar(_ context.Context, uid, vin, name string) error {
 }
 
 func (m *Memory) SetOwnerVoice(_ context.Context, uid string, on bool) error {
-	return m.change(uid, func(a *Account) { a.OwnerVoice, a.VoiceChosen = on, time.Now() })
+	return m.change(uid, func(a *Account) {
+		a.OwnerVoice, a.VoiceChosen = on, time.Now()
+		if !on {
+			a.RiskAgreed = time.Now()
+		}
+	})
 }
 
 func (m *Memory) SetPrivacy(_ context.Context, uid, version string) error {

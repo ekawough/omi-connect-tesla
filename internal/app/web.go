@@ -56,6 +56,7 @@ func (a *App) Handler() http.Handler {
 	m.HandleFunc("POST /api/run", a.carScreen(a.runButton))
 	m.HandleFunc("POST /api/say", a.carScreen(a.say))
 	m.HandleFunc("POST /api/settings", a.signedIn(a.settings))
+	m.HandleFunc("POST /api/begin", a.signedIn(a.begin))
 	m.HandleFunc("POST /api/demo-car", a.signedIn(a.useDemoCar))
 	m.HandleFunc("POST /api/sleep", a.carScreen(a.sleep))
 	m.HandleFunc("POST /api/disconnect", a.signedIn(a.disconnect))
@@ -196,8 +197,13 @@ func (a *App) connect(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
-	// A first sign in needs the privacy box ticked. Signing in again does not.
-	if _, err := a.account(r.Context(), user(r)); err != nil && r.URL.Query().Get("agree") != "1" {
+	// A first sign in needs the privacy box ticked, which /api/begin recorded.
+	// Signing in again does not, and cannot change any choice.
+	begin := a.cookie(r, beginCookie)
+	a.setCookie(w, beginCookie, "", 0)
+	if _, err := a.account(r.Context(), user(r)); err == nil {
+		begin = ""
+	} else if !strings.HasPrefix(begin, "agree") {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
@@ -207,15 +213,28 @@ func (a *App) connect(w http.ResponseWriter, r *http.Request) {
 	}
 	state := random()
 	// What they ticked and chose rides along, and is saved when Tesla sends them back.
-	extra := "|"
-	if r.URL.Query().Get("agree") == "1" {
-		extra += "agree"
-	}
-	if v := r.URL.Query().Get("voice"); v == "quick" || v == "strict" {
-		extra += "|" + v
-	}
-	a.setCookie(w, stateCookie, user(r)+"|"+state+extra, 15*time.Minute)
+	a.setCookie(w, stateCookie, user(r)+"|"+state+"|"+begin, 15*time.Minute)
 	http.Redirect(w, r, a.oauth.AuthorizeURL(state), http.StatusSeeOther)
+}
+
+// begin records what a new person ticked and chose, before they go to Tesla. It
+// is a POST from our own page, so a link from somewhere else cannot do it.
+func (a *App) begin(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Privacy bool   `json:"privacy"`
+		Voice   string `json:"voice"`
+		Risk    bool   `json:"risk"`
+	}
+	if json.NewDecoder(r.Body).Decode(&in) != nil || !in.Privacy || (in.Voice != "quick" && in.Voice != "strict") {
+		fail(w, http.StatusBadRequest, "Please agree to the privacy policy and choose how it unlocks.")
+		return
+	}
+	if in.Voice == "quick" && !in.Risk {
+		fail(w, http.StatusBadRequest, "Please tick the box to accept the risk of quick unlock.")
+		return
+	}
+	a.setCookie(w, beginCookie, "agree|"+in.Voice, 15*time.Minute)
+	reply(w, http.StatusOK, struct{}{})
 }
 
 func (a *App) problem(w http.ResponseWriter, code int, text string) {
@@ -265,7 +284,8 @@ func (a *App) link(ctx context.Context, uid, code string, agreed bool, voice str
 	acct := store.Account{UID: uid, OwnerVoice: true}
 	if old, err := a.db.Get(ctx, uid); err == nil {
 		acct.OwnerVoice, acct.VoiceChosen, acct.VIN = old.OwnerVoice, old.VoiceChosen, old.VIN
-		acct.PrivacyAgreed, acct.PrivacyVersion = old.PrivacyAgreed, old.PrivacyVersion
+		acct.PrivacyAgreed, acct.PrivacyVersion, acct.RiskAgreed = old.PrivacyAgreed, old.PrivacyVersion, old.RiskAgreed
+		voice = "" // an existing account changes this only in its settings
 	}
 
 	var err error
@@ -345,7 +365,7 @@ func (a *App) state(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusServiceUnavailable, "We could not load your account. Please try again.")
 		return
 	}
-	out.Connected, out.SignedOut, out.Demo, out.CarName, out.OwnerVoice, out.Chosen = true, acct.SignedOut, acct.Demo, acct.CarName, acct.OwnerVoice, !acct.VoiceChosen.IsZero()
+	out.Connected, out.SignedOut, out.Demo, out.CarName, out.OwnerVoice, out.Chosen = true, acct.SignedOut, acct.Demo, acct.CarName, acct.OwnerVoice, !acct.VoiceChosen.IsZero() && (acct.OwnerVoice || acct.Demo || !acct.RiskAgreed.IsZero())
 	out.Privacy = acct.Demo || acct.PrivacyVersion == PrivacyVersion
 	for i, v := range acct.Vehicles {
 		out.Cars = append(out.Cars, car{v.Name, i, v.VIN == acct.VIN})
@@ -411,6 +431,7 @@ func (a *App) settings(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		OwnerVoice *bool `json:"owner_voice"`
 		Privacy    bool  `json:"privacy"`
+		Risk       bool  `json:"risk"`
 		Car        *int  `json:"car"`
 	}
 	uid := user(r)
@@ -421,6 +442,10 @@ func (a *App) settings(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.Privacy {
 		err = a.store(uid).SetPrivacy(r.Context(), uid, PrivacyVersion)
+	}
+	if err == nil && in.OwnerVoice != nil && !*in.OwnerVoice && !in.Risk && !acct.Demo {
+		fail(w, http.StatusBadRequest, "Please tick the box to accept the risk of quick unlock.")
+		return
 	}
 	if err == nil && in.OwnerVoice != nil {
 		err = a.store(uid).SetOwnerVoice(r.Context(), uid, *in.OwnerVoice)

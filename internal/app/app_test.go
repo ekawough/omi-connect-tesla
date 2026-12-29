@@ -386,7 +386,13 @@ func TestSignInAndConnect(t *testing.T) {
 
 	res, _ := c.Get(r.srv.URL + "/connect")
 	r.want("no sign in before agreeing to the privacy policy", res.Header.Get("Location"), "/")
-	res, _ = c.Get(r.srv.URL + "/connect?agree=1&voice=strict")
+	if code, _ := post(t, c, r.srv.URL+"/api/begin", `{"privacy":true,"voice":"quick"}`); code != 400 {
+		t.Error("quick unlock without accepting the risk", code)
+	}
+	if code, _ := post(t, c, r.srv.URL+"/api/begin", `{"privacy":true,"voice":"strict"}`); code != 200 {
+		t.Error("begin", code)
+	}
+	res, _ = c.Get(r.srv.URL + "/connect")
 	u, _ := url.Parse(res.Header.Get("Location"))
 	r.want("sent to Tesla", u.Host, "auth.tesla.com")
 	state := u.Query().Get("state")
@@ -473,7 +479,10 @@ func TestOnlyTheOwnerGetsTheCarScreen(t *testing.T) {
 		}
 	}
 	r.want("calls to the car", len(r.sent()), 0)
-	if code, _ := post(t, g, r.srv.URL+"/api/settings", `{"owner_voice":false}`); code != 200 {
+	if code, _ := post(t, g, r.srv.URL+"/api/settings", `{"owner_voice":false}`); code != 400 {
+		t.Error("quick unlock was saved without the risk being accepted", code)
+	}
+	if code, _ := post(t, g, r.srv.URL+"/api/settings", `{"owner_voice":false,"risk":true}`); code != 200 {
 		t.Error("settings", code)
 	}
 	if a, _ := r.db.Get(ctx, "guest"); a.OwnerVoice || a.VoiceChosen.IsZero() {

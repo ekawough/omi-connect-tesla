@@ -25,6 +25,7 @@ import (
 const (
 	sessionCookie = "session"
 	stateCookie   = "tesla_state"
+	beginCookie   = "tesla_begin" // what a new person ticked and chose before Tesla sign in
 	sessionFor    = 30 * 24 * time.Hour
 	codeFor       = 10 * time.Minute
 	codeTries     = 5

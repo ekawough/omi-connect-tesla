@@ -77,15 +77,15 @@ func (p *Postgres) open(uid string, b []byte) (string, error) {
 	return string(s), nil
 }
 
-const selectAccount = `select uid, vin, car_name, vehicles::text, host, access_token, refresh_token, expires_at, owner_voice, signed_out, demo, voice_chosen_at, privacy_agreed_at, privacy_version
+const selectAccount = `select uid, vin, car_name, vehicles::text, host, access_token, refresh_token, expires_at, owner_voice, signed_out, demo, voice_chosen_at, privacy_agreed_at, privacy_version, risk_agreed_at
 	from tesla_connect.accounts where uid = $1`
 
 func (p *Postgres) scan(row pgx.Row) (Account, error) {
 	var a Account
 	var cars string
 	var at, rt []byte
-	var chosen, agreed *time.Time
-	err := row.Scan(&a.UID, &a.VIN, &a.CarName, &cars, &a.Host, &at, &rt, &a.Tokens.Expires, &a.OwnerVoice, &a.SignedOut, &a.Demo, &chosen, &agreed, &a.PrivacyVersion)
+	var chosen, agreed, risk *time.Time
+	err := row.Scan(&a.UID, &a.VIN, &a.CarName, &cars, &a.Host, &at, &rt, &a.Tokens.Expires, &a.OwnerVoice, &a.SignedOut, &a.Demo, &chosen, &agreed, &a.PrivacyVersion, &risk)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, ErrNone
 	}
@@ -97,6 +97,9 @@ func (p *Postgres) scan(row pgx.Row) (Account, error) {
 	}
 	if agreed != nil {
 		a.PrivacyAgreed = *agreed
+	}
+	if risk != nil {
+		a.RiskAgreed = *risk
 	}
 	if err := json.Unmarshal([]byte(cars), &a.Vehicles); err != nil {
 		return a, err
@@ -120,7 +123,10 @@ func (p *Postgres) Save(ctx context.Context, a Account) error {
 	if err != nil {
 		return err
 	}
-	var chosen, agreed *time.Time
+	var chosen, agreed, risk *time.Time
+	if !a.RiskAgreed.IsZero() {
+		risk = &a.RiskAgreed
+	}
 	if !a.VoiceChosen.IsZero() {
 		chosen = &a.VoiceChosen
 	}
@@ -128,15 +134,16 @@ func (p *Postgres) Save(ctx context.Context, a Account) error {
 		agreed = &a.PrivacyAgreed
 	}
 	_, err = p.db.Exec(ctx, `insert into tesla_connect.accounts
-		(uid, vin, car_name, vehicles, host, access_token, refresh_token, expires_at, owner_voice, signed_out, demo, voice_chosen_at, privacy_agreed_at, privacy_version)
-		values ($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+		(uid, vin, car_name, vehicles, host, access_token, refresh_token, expires_at, owner_voice, signed_out, demo, voice_chosen_at, privacy_agreed_at, privacy_version, risk_agreed_at)
+		values ($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
 		on conflict (uid) do update set vin=excluded.vin, car_name=excluded.car_name, vehicles=excluded.vehicles,
 		host=excluded.host, access_token=excluded.access_token, refresh_token=excluded.refresh_token,
 		expires_at=excluded.expires_at, owner_voice=excluded.owner_voice, signed_out=excluded.signed_out,
 		demo=excluded.demo, voice_chosen_at=excluded.voice_chosen_at,
-		privacy_agreed_at=excluded.privacy_agreed_at, privacy_version=excluded.privacy_version, updated_at=now()`,
+		privacy_agreed_at=excluded.privacy_agreed_at, privacy_version=excluded.privacy_version,
+		risk_agreed_at=excluded.risk_agreed_at, updated_at=now()`,
 		a.UID, a.VIN, a.CarName, string(cars), a.Host, p.seal(a.UID, a.Tokens.Access), p.seal(a.UID, a.Tokens.Refresh),
-		a.Tokens.Expires, a.OwnerVoice, a.SignedOut, a.Demo, chosen, agreed, a.PrivacyVersion)
+		a.Tokens.Expires, a.OwnerVoice, a.SignedOut, a.Demo, chosen, agreed, a.PrivacyVersion, risk)
 	return err
 }
 
@@ -148,13 +155,17 @@ func (p *Postgres) SetCar(ctx context.Context, uid, vin, name string) error {
 func (p *Postgres) SetOwnerVoice(ctx context.Context, uid string, on bool) error {
 	if !on {
 		// Turning it off means they read the risk and accepted it. Keep that.
-		if _, err := p.db.Exec(ctx, `insert into tesla_connect.consents (uid, version) values ($1,'quick unlock risk')`, uid); err != nil {
+		if _, err := p.db.Exec(ctx, `insert into tesla_connect.consents (uid, version) values ($1,'quick unlock risk '||$2)`, uid, RiskVersion); err != nil {
 			return err
 		}
 	}
-	_, err := p.db.Exec(ctx, `update tesla_connect.accounts set owner_voice=$2, voice_chosen_at=now(), updated_at=now() where uid=$1`, uid, on)
+	_, err := p.db.Exec(ctx, `update tesla_connect.accounts set owner_voice=$2, voice_chosen_at=now(),
+		risk_agreed_at=case when $2 then risk_agreed_at else now() end, updated_at=now() where uid=$1`, uid, on)
 	return err
 }
+
+// RiskVersion is the date of the quick unlock risk wording people accept.
+const RiskVersion = "2026-12-28"
 
 func (p *Postgres) SetPrivacy(ctx context.Context, uid, version string) error {
 	if _, err := p.db.Exec(ctx, `insert into tesla_connect.consents (uid, version) values ($1,$2)`, uid, version); err != nil {

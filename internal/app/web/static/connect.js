@@ -61,8 +61,11 @@ $("recheck").onclick = async () => {
   } catch (e) { retry(e); }
 };
 const choose = (strict) => {
-  if (fresh) { location.href = "/connect?agree=1&voice=" + (strict ? "strict" : "quick"); return; }
-  api("/api/settings", { owner_voice: strict }).then(() => load(true)).catch(retry);
+  if (fresh) {
+    api("/api/begin", { privacy: true, voice: strict ? "strict" : "quick", risk: !strict }).then(() => { location.href = "/connect"; }, retry);
+    return;
+  }
+  api("/api/settings", { owner_voice: strict, risk: !strict }).then(() => load(true)).catch(retry);
 };
 $("privacy").onchange = (e) => { $("tesla").disabled = !e.target.checked; };
 // A new person chooses how it unlocks before signing in to Tesla.
@@ -74,7 +77,11 @@ $("agree").onchange = (e) => { $("quick").disabled = !e.target.checked; };
 $("quick").onclick = () => choose(false);
 $("strict").onclick = () => choose(true);
 $("trydemo").onclick = () => api("/api/demo-car", {}).then(() => location.reload(), retry);
-$("owner").onchange = (e) => api("/api/settings", { owner_voice: e.target.checked }).then(() => say("Saved", "good"), (err) => { e.target.checked = !e.target.checked; retry(err); });
+// Turning the careful setting off goes through the risk box, never straight to saving.
+$("owner").onchange = (e) => {
+  if (!e.target.checked) { e.target.checked = true; $("agree").checked = false; $("quick").disabled = true; show("choose"); return; }
+  api("/api/settings", { owner_voice: true }).then(() => say("Saved", "good"), (err) => { e.target.checked = false; retry(err); });
+};
 $("cars").onchange = (e) => api("/api/settings", { car: Number(e.target.value) }).then(() => location.reload(), retry);
 
 // Two taps, because it cannot be undone.
