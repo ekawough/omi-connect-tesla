@@ -146,6 +146,12 @@ func (p *Postgres) SetCar(ctx context.Context, uid, vin, name string) error {
 }
 
 func (p *Postgres) SetOwnerVoice(ctx context.Context, uid string, on bool) error {
+	if !on {
+		// Turning it off means they read the risk and accepted it. Keep that.
+		if _, err := p.db.Exec(ctx, `insert into tesla_connect.consents (uid, version) values ($1,'quick unlock risk')`, uid); err != nil {
+			return err
+		}
+	}
 	_, err := p.db.Exec(ctx, `update tesla_connect.accounts set owner_voice=$2, voice_chosen_at=now(), updated_at=now() where uid=$1`, uid, on)
 	return err
 }

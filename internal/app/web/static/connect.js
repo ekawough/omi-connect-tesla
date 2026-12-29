@@ -28,7 +28,7 @@ function show(name) {
 // the car has approved us.
 async function load(check) {
   const s = await api("/api/state" + (check ? "?key=1" : ""));
-  if (!s.connected) return show("signin");
+  if (!s.connected) return fresh ? undefined : show("signin");
   $("name").textContent = s.demo ? "Your pretend car" : s.car_name || "Your car";
   $("owner").checked = s.owner_voice;
   $("disconnect").textContent = s.demo ? "Stop using the pretend car" : "Disconnect and delete my data";
@@ -60,9 +60,14 @@ $("recheck").onclick = async () => {
     say(step === "approve" ? "Your car has not approved it yet. It can take a minute." : "", "");
   } catch (e) { retry(e); }
 };
-const choose = (strict) => api("/api/settings", { owner_voice: strict }).then(() => load(true)).catch(retry);
+const choose = (strict) => {
+  if (fresh) { location.href = "/connect?agree=1&voice=" + (strict ? "strict" : "quick"); return; }
+  api("/api/settings", { owner_voice: strict }).then(() => load(true)).catch(retry);
+};
 $("privacy").onchange = (e) => { $("tesla").disabled = !e.target.checked; };
-$("tesla").onclick = () => { location.href = "/connect?agree=1"; };
+// A new person chooses how it unlocks before signing in to Tesla.
+let fresh = false;
+$("tesla").onclick = () => { fresh = true; show("choose"); };
 $("privacy2").onchange = (e) => { $("agreed").disabled = !e.target.checked; };
 $("agreed").onclick = () => api("/api/settings", { privacy: true }).then(() => load(true)).catch(retry);
 $("agree").onchange = (e) => { $("quick").disabled = !e.target.checked; };

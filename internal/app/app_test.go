@@ -386,7 +386,7 @@ func TestSignInAndConnect(t *testing.T) {
 
 	res, _ := c.Get(r.srv.URL + "/connect")
 	r.want("no sign in before agreeing to the privacy policy", res.Header.Get("Location"), "/")
-	res, _ = c.Get(r.srv.URL + "/connect?agree=1")
+	res, _ = c.Get(r.srv.URL + "/connect?agree=1&voice=strict")
 	u, _ := url.Parse(res.Header.Get("Location"))
 	r.want("sent to Tesla", u.Host, "auth.tesla.com")
 	state := u.Query().Get("state")
@@ -406,6 +406,9 @@ func TestSignInAndConnect(t *testing.T) {
 	}
 	r.want("car", a.CarName, "Blue")
 	r.want("careful by default", a.OwnerVoice, true)
+	if a.VoiceChosen.IsZero() {
+		t.Error("the choice made before sign in was not saved")
+	}
 	r.want("privacy version on record", a.PrivacyVersion, PrivacyVersion)
 	if a.PrivacyAgreed.IsZero() {
 		t.Error("no time on the privacy record")
@@ -458,7 +461,7 @@ func TestOnlyTheOwnerGetsTheCarScreen(t *testing.T) {
 	if !strings.Contains(page(g), "connect.js") {
 		t.Error("a new person did not get the connect page")
 	}
-	if _, err := r.app.link(ctx, "guest", "code", true); err != nil {
+	if _, err := r.app.link(ctx, "guest", "code", true, ""); err != nil {
 		t.Fatal(err)
 	}
 	if b := page(g); !strings.Contains(b, "connect.js") || strings.Contains(b, "app.js") {
@@ -476,7 +479,7 @@ func TestOnlyTheOwnerGetsTheCarScreen(t *testing.T) {
 	if a, _ := r.db.Get(ctx, "guest"); a.OwnerVoice || a.VoiceChosen.IsZero() {
 		t.Error("the choice was not recorded")
 	}
-	if a, err := r.app.link(ctx, "guest", "code", false); err != nil || a.OwnerVoice || a.VoiceChosen.IsZero() {
+	if a, err := r.app.link(ctx, "guest", "code", false, ""); err != nil || a.OwnerVoice || a.VoiceChosen.IsZero() {
 		t.Error("signing in again lost the choice")
 	}
 	r.fleet.paired = false

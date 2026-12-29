@@ -206,11 +206,15 @@ func (a *App) connect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	state := random()
-	agree := ""
+	// What they ticked and chose rides along, and is saved when Tesla sends them back.
+	extra := "|"
 	if r.URL.Query().Get("agree") == "1" {
-		agree = "|agree"
+		extra += "agree"
 	}
-	a.setCookie(w, stateCookie, user(r)+"|"+state+agree, 15*time.Minute)
+	if v := r.URL.Query().Get("voice"); v == "quick" || v == "strict" {
+		extra += "|" + v
+	}
+	a.setCookie(w, stateCookie, user(r)+"|"+state+extra, 15*time.Minute)
 	http.Redirect(w, r, a.oauth.AuthorizeURL(state), http.StatusSeeOther)
 }
 
@@ -222,7 +226,8 @@ func (a *App) teslaCallback(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	uid, session := a.cookie(r, stateCookie), a.cookie(r, sessionCookie)
 	want, state, _ := strings.Cut(uid, "|")
-	state, _, agreed := strings.Cut(state, "|")
+	state, extra, _ := strings.Cut(state, "|")
+	agree, voice, _ := strings.Cut(extra, "|")
 	a.setCookie(w, stateCookie, "", 0)
 	if a.oauth == nil || a.fleet == nil || state == "" || q.Get("state") != state || want != session {
 		a.problem(w, http.StatusBadRequest, "This Tesla sign in link is old or was opened in a different browser. Please start again.")
@@ -232,7 +237,7 @@ func (a *App) teslaCallback(w http.ResponseWriter, r *http.Request) {
 		a.problem(w, http.StatusBadRequest, "Tesla did not finish the sign in, so nothing was connected.")
 		return
 	}
-	acct, err := a.link(r.Context(), session, q.Get("code"), agreed)
+	acct, err := a.link(r.Context(), session, q.Get("code"), agree == "agree", voice)
 	if err != nil {
 		slog.Error("connecting", "user", who(session), "err", err)
 		text := "Tesla did not finish the sign in. Please try again."
@@ -254,8 +259,9 @@ var errNoCars = errors.New("no cars on the account")
 // with the policy, and everyone is asked again.
 const PrivacyVersion = "2026-12-28"
 
-// link saves a Tesla sign in. agreed says they ticked the privacy box just now.
-func (a *App) link(ctx context.Context, uid, code string, agreed bool) (store.Account, error) {
+// link saves a Tesla sign in. agreed says they ticked the privacy box just now,
+// and voice is "quick" or "strict" if they chose how it unlocks on the way in.
+func (a *App) link(ctx context.Context, uid, code string, agreed bool, voice string) (store.Account, error) {
 	acct := store.Account{UID: uid, OwnerVoice: true}
 	if old, err := a.db.Get(ctx, uid); err == nil {
 		acct.OwnerVoice, acct.VoiceChosen, acct.VIN = old.OwnerVoice, old.VoiceChosen, old.VIN
@@ -291,6 +297,12 @@ func (a *App) link(ctx context.Context, uid, code string, agreed bool) (store.Ac
 			return acct, err
 		}
 		acct.PrivacyAgreed, acct.PrivacyVersion = time.Now(), PrivacyVersion
+	}
+	if voice == "quick" || voice == "strict" {
+		if err := a.db.SetOwnerVoice(ctx, uid, voice == "strict"); err != nil {
+			return acct, err
+		}
+		acct.OwnerVoice, acct.VoiceChosen = voice == "strict", time.Now()
 	}
 	a.remember(acct)
 	a.claimOwner(ctx, uid)
