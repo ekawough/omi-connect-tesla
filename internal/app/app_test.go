@@ -89,7 +89,12 @@ func (r *rig) connect() {
 // omi posts transcript the way Omi's server does and returns the notification.
 func (r *rig) omi(id, text string, isUser bool) string {
 	r.t.Helper()
-	b, _ := json.Marshal(map[string]any{"session_id": owner, "segments": []map[string]any{{"id": id, "text": text, "is_user": isUser, "start": 1.5, "end": 3}}})
+	return r.omiVoice(id, text, isUser, "")
+}
+
+func (r *rig) omiVoice(id, text string, isUser bool, voice string) string {
+	r.t.Helper()
+	b, _ := json.Marshal(map[string]any{"session_id": owner, "segments": []map[string]any{{"id": id, "text": text, "is_user": isUser, "speaker_identity_status": voice, "start": 1.5, "end": 3}}})
 	res, err := http.Post(r.srv.URL+"/omi/webhook?key=k&uid="+owner, "application/json", strings.NewReader(string(b)))
 	if err != nil {
 		r.t.Fatal(err)
@@ -172,11 +177,18 @@ func TestCommandAfterAPause(t *testing.T) {
 func TestOnlyTheOwnerOpensTheCar(t *testing.T) {
 	r := newRig(t)
 	r.connect()
-	if got := r.omi("s1", "Hey Tesla, unlock the car", false); !strings.Contains(got, "did not sound like you") {
-		t.Errorf("reply %q", got)
+	for v, line := range map[string]string{"not_user": "Hey Tesla, unlock the car", "no_match": "Hey Tesla, pop the trunk"} {
+		if got := r.omiVoice(v, line, false, v); !strings.Contains(got, "someone else") {
+			t.Errorf("%s: %q", v, got)
+		}
 	}
+	if got := r.omi("s0", "Hey Tesla, start the car", false); !strings.Contains(got, "not sure it was you") {
+		t.Errorf("start: %q", got)
+	}
+	r.want("nothing sent", len(r.sent()), 0)
 	r.want("lock is fine for anyone", r.omi("s2", "Hey Tesla, lock the car", false), "Your car is locked.")
-	r.want("calls", r.sent(), []string{"door_lock"})
+	r.want("too short to tell", r.omiVoice("s4", "Hey Tesla, vent the windows", false, "unknown"), "The windows are vented.")
+	r.want("calls", r.sent(), []string{"door_lock", "window_control"})
 	_ = r.db.SetOwnerVoice(context.Background(), owner, false)
 	r.app.forget(owner)
 	r.want("switched off", r.omi("s3", "Hey Tesla, pop the frunk", false), "The frunk is open.")

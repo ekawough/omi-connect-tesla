@@ -42,4 +42,4 @@ Turn the app on in Omi, open it, type the code, and sign in to Tesla. Then tap A
 
 ## Leave Omi on its normal transcription
 
-Omi can also transcribe on the phone (Settings, Developer Settings, Transcription). Do not use that with this app. It works on 5 seconds of audio at a time, still sends the text through Omi's servers, and does not match your voice, so "only my voice" would refuse to open the car.
+Omi can also transcribe on the phone (Settings, Developer Settings, Transcription). Do not use that with this app. It works on 5 seconds of audio at a time, still sends the text through Omi's servers, and does not match your voice, so the app could not tell you from other people.

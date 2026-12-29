@@ -34,7 +34,7 @@ You can also ask inside Omi's chat.
 
 ## Safety
 
-* By default only your own voice can unlock, open or start the car. Omi decides whose voice it is, so teach it yours first. Voice matching can be fooled, so treat it as a filter and not as a lock.
+* By default the car does not open for a voice that Omi says is someone else's, and it only starts for yours. Omi needs several seconds of speech to tell, so a short command from a stranger can still unlock the car. Treat this as a filter and not as a lock.
 * The dashboard opens only with a code sent to your Omi app.
 * Tesla tokens are encrypted before they are saved. What you say is never saved, only which command ran.
 * Calls that claim to be from Omi are refused without the secret key.

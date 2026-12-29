@@ -22,7 +22,7 @@ type Account struct {
 	Vehicles []tesla.Vehicle
 	Host     string // regional Fleet API server
 	Tokens   tesla.Tokens
-	// OwnerVoice limits unlock, trunk, windows and start to the owner's voice.
+	// OwnerVoice refuses unlock, trunk, windows and start to other people's voices.
 	OwnerVoice bool
 	SignedOut  bool // Tesla no longer accepts our sign in; the owner must redo it
 	Demo       bool // uses the simulated car

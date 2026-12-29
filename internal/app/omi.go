@@ -24,11 +24,15 @@ type segment struct {
 	Text   string  `json:"text"`
 	IsUser bool    `json:"is_user"`
 	Start  float64 `json:"start"`
+	// Who Omi thinks spoke: user, not_user, no_match, ambiguous, or unknown. It
+	// needs several seconds of speech to tell, so short commands are often unknown.
+	Voice string `json:"speaker_identity_status"`
 }
 
 type order struct {
 	voice.Action
-	owner bool // Omi recognised the speaker as the owner
+	owner bool   // Omi recognised the speaker as the owner
+	voice string // what Omi said about the speaker, see segment
 }
 
 // ear turns a stream of transcript lines into orders, each one once.
@@ -81,7 +85,7 @@ func (e *ear) hear(uid string, segs []segment, now time.Time) []order {
 				continue
 			}
 			e.seen[byLine], e.seen[bySelf] = now.Add(10*time.Minute), now.Add(4*time.Second)
-			out = append(out, order{act, s.IsUser})
+			out = append(out, order{act, s.IsUser, s.Voice})
 		}
 	}
 	return out
@@ -192,7 +196,15 @@ func (a *App) mayOpen(ctx context.Context, uid string, o order) (bool, string) {
 	if !acct.OwnerVoice {
 		return true, ""
 	}
-	return false, "That did not sound like you, so the car stays closed. You can change this in the app settings"
+	slog.Info("voice not matched to the owner", "user", who(uid), "action", o.Name, "voice", o.voice)
+	switch {
+	case o.voice == "not_user" || o.voice == "no_match":
+		return false, "That sounded like someone else, so the car stays closed. If it was you, teach Omi your voice in Settings, Profile, Speech Profile"
+	case o.Name == "remote_start":
+		// This lets someone drive away, so a guess is not good enough.
+		return false, "Omi was not sure it was you, so the car was not started. Teach Omi your voice in Settings, Profile, Speech Profile, then try again"
+	}
+	return true, ""
 }
 
 func (a *App) notify(uid, text string) {
