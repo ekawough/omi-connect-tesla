@@ -385,6 +385,8 @@ func TestSignInAndConnect(t *testing.T) {
 	r.signIn(c, owner)
 
 	res, _ := c.Get(r.srv.URL + "/connect")
+	r.want("no sign in before agreeing to the privacy policy", res.Header.Get("Location"), "/")
+	res, _ = c.Get(r.srv.URL + "/connect?agree=1")
 	u, _ := url.Parse(res.Header.Get("Location"))
 	r.want("sent to Tesla", u.Host, "auth.tesla.com")
 	state := u.Query().Get("state")

@@ -61,6 +61,8 @@ $("recheck").onclick = async () => {
   } catch (e) { retry(e); }
 };
 const choose = (strict) => api("/api/settings", { owner_voice: strict }).then(() => load(true)).catch(retry);
+$("privacy").onchange = (e) => { $("tesla").disabled = !e.target.checked; };
+$("tesla").onclick = () => { location.href = "/connect?agree=1"; };
 $("agree").onchange = (e) => { $("quick").disabled = !e.target.checked; };
 $("quick").onclick = () => choose(false);
 $("strict").onclick = () => choose(true);

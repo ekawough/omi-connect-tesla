@@ -196,6 +196,11 @@ func (a *App) connect(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
+	// A first sign in needs the privacy box ticked. Signing in again does not.
+	if _, err := a.account(r.Context(), user(r)); err != nil && r.URL.Query().Get("agree") != "1" {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
 	if a.oauth == nil || a.fleet == nil {
 		a.problem(w, http.StatusServiceUnavailable, "Tesla sign in is not set up on this server yet. You can still use the demo car.")
 		return
