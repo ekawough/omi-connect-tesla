@@ -40,6 +40,7 @@ func (a *App) Handler() http.Handler {
 	// Pages.
 	m.HandleFunc("GET /{$}", a.home)
 	m.HandleFunc("GET /demo", a.startDemo)
+	m.HandleFunc("GET /privacy", func(w http.ResponseWriter, _ *http.Request) { a.page(w, http.StatusOK, "privacy.html", nil) })
 	m.HandleFunc("GET /setup", a.setupPage)
 	m.HandleFunc("GET /connect", a.signedIn(a.connect))
 	static, _ := fs.Sub(files, "web/static")
