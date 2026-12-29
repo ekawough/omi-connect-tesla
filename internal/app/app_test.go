@@ -443,8 +443,8 @@ func TestOnlyTheOwnerGetsTheCarScreen(t *testing.T) {
 	}
 	c := browser(t)
 	r.signIn(c, owner)
-	if !strings.Contains(page(c), "app.js") {
-		t.Error("the owner lost the car screen")
+	if b := page(c); !strings.Contains(b, "connect.js") || strings.Contains(b, "app.js") {
+		t.Error("the owner did not get the settings page")
 	}
 
 	g := browser(t)

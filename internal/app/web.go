@@ -131,8 +131,10 @@ func (a *App) home(w http.ResponseWriter, r *http.Request) {
 	uid, session := r.URL.Query().Get("uid"), a.cookie(r, sessionCookie)
 	switch {
 	case session != "" && (uid == "" || uid == session):
+		// Everyone, the owner too, gets the connect and settings page. Only a
+		// pretend car has a screen with buttons, because it has no Omi to talk to.
 		name := "connect.html"
-		if acct, err := a.account(r.Context(), session); isDemo(session) || (a.hasCarScreen(session) && err == nil && !acct.Demo) {
+		if isDemo(session) {
 			name = "dashboard.html"
 		}
 		a.page(w, http.StatusOK, name, map[string]any{"Demo": isDemo(session)})
