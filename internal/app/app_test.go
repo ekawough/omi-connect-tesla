@@ -267,6 +267,17 @@ func TestBackgroundRenewal(t *testing.T) {
 	r.want("the car was left alone", len(r.sim.Log()), 0)
 }
 
+func TestPersonIsToldOnceWhenTeslaSignsThemOut(t *testing.T) {
+	r := newRig(t)
+	_ = r.db.Save(context.Background(), store.Account{UID: owner, Tokens: tesla.Tokens{Access: "old", Refresh: "r", Expires: time.Now().Add(10 * time.Minute)}})
+	r.deny = true
+	r.app.renewExpiring(context.Background())
+	r.app.renewExpiring(context.Background())
+	if len(r.notes) != 1 || !strings.Contains(r.notes[0], "Sign in to Tesla") {
+		t.Errorf("notifications: %q", r.notes)
+	}
+}
+
 func TestTemperatureTurnsClimateOn(t *testing.T) {
 	r := newRig(t)
 	r.connect()
