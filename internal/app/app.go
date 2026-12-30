@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -215,6 +216,11 @@ func (a *App) renewExpiring(ctx context.Context) {
 		}
 		if err != nil {
 			slog.Warn("renewing sign in", "user", who(uid), "err", err)
+		}
+		if errors.Is(err, tesla.ErrSignIn) {
+			// Tesla ended the sign in. The account is now marked signed out and is
+			// not listed again, so the person is told once, not every five minutes.
+			a.notify(uid, "Tesla Connect: Tesla signed this app out, so voice commands are off for now. Open Tesla Connect in Omi and tap Sign in to Tesla. It takes a minute.")
 		}
 	}
 }
